@@ -121,3 +121,9 @@ Package ID: com.trackingsystem.kavach
   ```
 - Verify merged debug manifest includes `android:networkSecurityConfig="@xml/network_security_config"` and debug res has 10.0.2.2/localhost/127.0.0.1 cleartext domains: `host-app/android/app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml`.
 - DEBUG diagnostics screen now shows page origin (`window.location.origin`), API base, build stamp, and Test server button.
+
+### Invitation regenerate 400 and DEBUG-only test reset (phase-3-emulator-fixes, 2026-11-29)
+- Reproduced `POST /api/v1/admin/enrollment-invitations/<id>/regenerate/` for an EMP-1006 invitation in `REVOKED` state: HTTP 400, exact body `{"detail":"Cannot regenerate a used/revoked invitation."}` (57 bytes). `EnrollmentInvitationViewSet._regenerate` rejects `revoked_at` or `redeemed_at` by design; a used/revoked secret must not be silently reused. Create rejects only `assignment.status == REVOKED`; regenerate does not check assignment/employee status and allows `EXPIRED` invitations (expiry reset to 72h).
+- Admin Enrollment page: server error detail is shown inline (`role="alert"`) for create/regenerate/revoke failures; Regenerate is disabled with a tooltip for `USED`/`REVOKED` invitations.
+- `python manage.py prepare_test_enrollment --employee-code <CODE> --reset` is DEBUG-only and refuses when `DEBUG=False`. It revokes active/verified installations (device credentials), sets assignment to `PENDING`/`BYOD`/`requires_admin_approval=True`, employee to `INVITED`, revokes unused invitations, writes a `TEST_RESET_*` AuditLog entry per change, and deletes no rows. Default behaviour without `--reset` is unchanged.
+- Production re-enrol of an ACTIVE employee is still not implemented; it must be an explicit audited admin action (Phase 7 candidate).

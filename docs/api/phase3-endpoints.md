@@ -71,3 +71,8 @@ Poll-safe credential claim after approval.
 - Public endpoints throttled (`enrollment` scope). Generic errors avoid oracle leakage.
 - Audit log and installation events append-only; sensitive actions audited in same transaction where applicable.
 - `DEV_SHOW_OTP` is local-dev only; startup fails if enabled while `DEBUG=False`.
+
+## Invitation regenerate rule (diagnosed 2026-11-29)
+- `POST /api/v1/admin/enrollment-invitations/{id}/regenerate/` returns 400 with exact body `{"detail":"Cannot regenerate a used/revoked invitation."}` (57 bytes) when the invitation has `redeemed_at` or `revoked_at` set. Create a fresh invitation with `POST /api/v1/admin/enrollment-invitations/` instead.
+- Rule matrix: regenerate denies `USED` (redeemed) and `REVOKED` invitations; it allows `ACTIVE`/`EXPIRED` ones (expiry reset to 72h) and does not check assignment (`ACTIVE`/`PENDING`/`REVOKED`) or employee (`INVITED`/`ACTIVE`) status. Create denies only `assignment.status == REVOKED`; it does not check employee status. Denial of used/revoked invitations is correct by design: consumed secrets and completed enrollments must not be silently reused; production re-enrol for ACTIVE employees remains an explicit audited admin action (Phase 7).
+- DEBUG-only test reset: `python manage.py prepare_test_enrollment --employee-code <CODE> --reset` revokes active/verified installations, resets the assignment to `PENDING`/`BYOD`/approval-required and the employee to `INVITED`, revokes unused invitations, audits every change (`TEST_RESET_*`), and never deletes rows. Refuses to run when `DEBUG=False`.
