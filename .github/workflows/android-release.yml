@@ -1,0 +1,48 @@
+name: Android Release
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-java@v4
+        with: { distribution: 'temurin', java-version: '21' }
+      - uses: android-actions/setup-android@v3
+      - name: Install host-app deps
+        working-directory: host-app
+        run: npm ci || npm install
+      - name: Build web
+        working-directory: host-app
+        run: npm run build
+      - name: Sync Capacitor
+        working-directory: host-app
+        run: npx cap sync android
+      - name: Restore keystore
+        working-directory: host-app/android/app
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > release.keystore
+      - name: Create keystore.properties
+        working-directory: host-app/android
+        run: |
+          cat > keystore.properties <<EOF
+          storeFile=app/release.keystore
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          EOF
+      - name: Build release APK
+        working-directory: host-app/android
+        run: ./gradlew assembleRelease
+      - name: Verify APK
+        working-directory: host-app/android
+        run: |
+          sha256sum app/build/outputs/apk/release/app-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-release
+          path: host-app/android/app/build/outputs/apk/release/app-release.apk

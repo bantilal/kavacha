@@ -9,6 +9,9 @@ import EmployeesPage from '../features/employees/EmployeesPage';
 import EmployeeDetailPage from '../features/employees/EmployeeDetailPage';
 import RegisterEmployeePage from '../features/employees/RegisterEmployeePage';
 import AuditLogsPage from '../features/audit/AuditLogsPage';
+import EnrollmentPage from '../features/enrollment/EnrollmentPage';
+import ReleasesPage from '../features/releases/ReleasesPage';
+import DistributionPage from '../features/distribution/DistributionPage';
 import PlaceholderPage from '../components/ui/PlaceholderPage';
 
 const qc = new QueryClient();
@@ -28,9 +31,9 @@ export function App() {
                 <Route path="/employees/:id" element={<EmployeeDetailPage />} />
                 <Route path="/audit-logs" element={<AuditLogsPage />} />
                 <Route path="/devices" element={<PlaceholderPage title="Devices" phase="Phase 3" />} />
-                <Route path="/enrollment" element={<PlaceholderPage title="Enrollment & Invitations" phase="Phase 2-3" />} />
-                <Route path="/releases" element={<PlaceholderPage title="App Releases" phase="Phase 2" />} />
-                <Route path="/distribution" element={<PlaceholderPage title="Distribution & Tracking" phase="Phase 2-4" />} />
+                <Route path="/enrollment" element={<EnrollmentPage />} />
+                <Route path="/releases" element={<ReleasesPage />} />
+                <Route path="/distribution" element={<DistributionPage />} />
                 <Route path="/monitoring" element={<PlaceholderPage title="Monitoring" phase="Phase 4-5" />} />
                 <Route path="/security" element={<PlaceholderPage title="Security Centre" phase="Phase 4-5" />} />
                 <Route path="/remote-assist" element={<PlaceholderPage title="Remote Assist" phase="Phase 8" />} />

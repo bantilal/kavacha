@@ -49,3 +49,8 @@ Thumbs.db
 # Coverage / test
 coverage/
 .pytest_cache/
+
+# Phase 2
+backend/private_media/
+android/keystore/
+**/keystore.properties

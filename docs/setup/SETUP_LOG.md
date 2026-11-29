@@ -64,3 +64,14 @@ Package ID: com.trackingsystem.kavach
 - API smoke (runserver 127.0.0.1:8001): POST /api/v1/auth/login/ => 200 with access/refresh/user; GET /api/v1/auth/me/ => 200 ORG_ADMIN; GET /api/v1/admin/employees/ with token => 200 count 7; without token => 401.
 - Admin panel: `npm run lint` PASS; `npm run build` PASS; `npm run dev -- --host 127.0.0.1 --port 5173` => HTTP 200.
 - Notes: access token in memory, refresh in sessionStorage (tradeoff documented in code); audit log append-only enforced in model+admin; CORS limited to localhost/127.0.0.1:5173.
+
+
+## Phase 2 - Releases, private storage, invitations, download auth (2026-11-29, branch phase-2)
+- Models/migrations: AppRelease (unique pkg/platform/channel/version, status DRAFT/PUBLISHED/ROLLED_BACK), EnrollmentInvitation (token_hash only, tail, expiry/redeem/revoke), AppDistribution, InstallationEvent (append-only). Migrations applied to employee_monitoring_db.
+- Storage: `apps/app_releases/storage.py` LocalPrivateStorage under `backend/private_media/` (gitignored), HMAC-signed expiring download URLs served by `/api/v1/releases/download/`; S3/R2 adapter present but **UNTESTED** (`STORAGE_BACKEND=s3`).
+- APK validation: size/zip/AndroidManifest checks; SHA-256 server-side; metadata via aapt2/apksigner from `D:\TrackingSystem\Android\SDKuild-tools.0.0` when available, androguard fallback (installed in venv). Rejects package mismatch and non-increasing versionCode per channel.
+- Admin endpoints: releases upload/list/retrieve/publish/rollback; invitations create/list/regenerate/revoke; distribution status. Public (AllowAny, 10/min, no-store+no-referrer): invite validate (masked first name only), download authorize (ACTIVE/INVITED, assignment not revoked, published release, 5-min signed URL + sha256/size/version). Generic error for expired/revoked/unknown.
+- Admin UI: Enrollment (A6/A8 basic), Releases (A7), Distribution (A8 basic) with loading/empty/error states and role-aware actions; raw invite link shown once with warning.
+- Android signing: release signingConfig reads `host-app/android/keystore.properties` (gitignored) or env vars; `keystore.properties.example` added; `scripts/build-release.ps1`; `.github/workflows/android-release.yml` (secrets by name only). **YOU DO**: generate keystore yourself; agent did not generate it.
+- Evidence: `pytest -q` => 18 passed; admin-panel lint/build PASS; host-app `gradlew assembleDebug` BUILD SUCCESSFUL. Smoke (APIClient/runserver): debug APK uploaded as DRAFT dev (flagged DEV ONLY in notes), published, invitation created, validate 200 masked name, authorize 200 with 5-min signed URL+sha256+size+version, download 200 bytes match (4143350), revoke then validate 404, expired signed URL 404.
+- Known: S3 adapter untested; SMS/email sending not implemented (mailto/copy only); distribution "Downloaded" based on DOWNLOAD_AUTHORIZED event (Phase 4 will refine).
