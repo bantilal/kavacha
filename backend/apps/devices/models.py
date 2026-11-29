@@ -15,11 +15,20 @@ class DeviceAssignment(models.Model):
         PRODUCTION = 'production', 'Production'
 
     class Status(models.TextChoices):
-        PENDING = 'PENDING', 'Pending'
+        ASSIGNED = 'ASSIGNED', 'Assigned'
+        INVITATION_CREATED = 'INVITATION_CREATED', 'Invitation Created'
+        DOWNLOAD_AUTHORIZED = 'DOWNLOAD_AUTHORIZED', 'Download Authorized'
+        DOWNLOADED = 'DOWNLOADED', 'Downloaded'
+        INSTALLED_PENDING_LAUNCH = 'INSTALLED_PENDING_LAUNCH', 'Installed - Pending Launch'
         ENROLLMENT_PENDING = 'ENROLLMENT_PENDING', 'Enrollment Pending'
+        VERIFIED = 'VERIFIED', 'Verified'
+        ADMIN_APPROVAL_PENDING = 'ADMIN_APPROVAL_PENDING', 'Admin Approval Pending'
         ACTIVE = 'ACTIVE', 'Active'
+        VERIFICATION_FAILED = 'VERIFICATION_FAILED', 'Verification Failed'
         SUSPENDED = 'SUSPENDED', 'Suspended'
         REVOKED = 'REVOKED', 'Revoked'
+        # legacy
+        PENDING = 'PENDING', 'Pending'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name='device_assignments')

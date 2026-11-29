@@ -10,6 +10,18 @@ class InstallationEvent(models.Model):
         DOWNLOAD_AUTHORIZED = 'DOWNLOAD_AUTHORIZED', 'Download authorized'
         INVITATION_REVOKED = 'INVITATION_REVOKED', 'Invitation revoked'
         INVITATION_EXPIRED_ATTEMPT = 'INVITATION_EXPIRED_ATTEMPT', 'Invitation expired attempt'
+        # Phase 3
+        FIRST_LAUNCH = 'FIRST_LAUNCH', 'First launch'
+        OTP_SENT = 'OTP_SENT', 'OTP sent'
+        OTP_VERIFIED = 'OTP_VERIFIED', 'OTP verified'
+        OTP_FAILED = 'OTP_FAILED', 'OTP failed'
+        KEY_VERIFIED = 'KEY_VERIFIED', 'Key verified'
+        VERIFICATION_FAILED = 'VERIFICATION_FAILED', 'Verification failed'
+        CONSENT_ACCEPTED = 'CONSENT_ACCEPTED', 'Consent accepted'
+        AWAITING_APPROVAL = 'AWAITING_APPROVAL', 'Awaiting approval'
+        ENROLLMENT_APPROVED = 'ENROLLMENT_APPROVED', 'Enrollment approved'
+        ENROLLMENT_REJECTED = 'ENROLLMENT_REJECTED', 'Enrollment rejected'
+        ENROLLMENT_COMPLETED = 'ENROLLMENT_COMPLETED', 'Enrollment completed'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     assignment = models.ForeignKey(DeviceAssignment, on_delete=models.PROTECT, related_name='installation_events')

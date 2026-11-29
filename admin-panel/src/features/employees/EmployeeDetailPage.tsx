@@ -1,15 +1,20 @@
 import { useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
-import type { Employee, Paginated, DeviceAssignment } from '../../types';
+import type { Employee, Paginated, DeviceAssignment, TimelineEvent } from '../../types';
 
 export default function EmployeeDetailPage() {
   const { id } = useParams();
   const qc = useQueryClient();
   const empQ = useQuery({ queryKey:['employee',id], queryFn: async()=> (await api.get<Employee>(`/admin/employees/${id}/`)).data });
   const devQ = useQuery({ queryKey:['employee-devices',id], queryFn: async()=> (await api.get<Paginated<DeviceAssignment>>('/admin/device-assignments/', {params:{employee:id}})).data });
+  const asg = devQ.data?.results?.[0];
+  const timelineQ = useQuery({ queryKey:['timeline',asg?.id], enabled: !!asg?.id, queryFn: async()=> (await api.get<{events:TimelineEvent[]}>(`/admin/device-assignments/${asg!.id}/timeline/`)).data });
   const suspend = useMutation({ mutationFn: async()=> (await api.post(`/admin/employees/${id}/suspend/`)).data, onSuccess: ()=>{ qc.invalidateQueries({queryKey:['employee',id]}); qc.invalidateQueries({queryKey:['employees']}); }});
   const activate = useMutation({ mutationFn: async()=> (await api.post(`/admin/employees/${id}/activate/`)).data, onSuccess: ()=>{ qc.invalidateQueries({queryKey:['employee',id]}); qc.invalidateQueries({queryKey:['employees']}); }});
+  const approve = useMutation({ mutationFn: async()=> (await api.post(`/admin/device-assignments/${asg!.id}/approve/`)).data, onSuccess: ()=>{ qc.invalidateQueries({queryKey:['employee-devices',id]}); qc.invalidateQueries({queryKey:['timeline',asg?.id]}); }});
+  const reject = useMutation({ mutationFn: async()=> (await api.post(`/admin/device-assignments/${asg!.id}/reject/`)).data, onSuccess: ()=>{ qc.invalidateQueries({queryKey:['employee-devices',id]}); qc.invalidateQueries({queryKey:['timeline',asg?.id]}); }});
+  const revoke = useMutation({ mutationFn: async()=> (await api.post(`/admin/device-assignments/${asg!.id}/revoke/`)).data, onSuccess: ()=>{ qc.invalidateQueries({queryKey:['employee-devices',id]}); qc.invalidateQueries({queryKey:['timeline',asg?.id]}); }});
   if (empQ.isLoading) return <div className="page">Loading...</div>;
   if (empQ.error || !empQ.data) return <div className="page"><div className="card" style={{padding:24,color:'var(--danger)'}}>Failed to load employee.</div></div>;
   const e = empQ.data;
@@ -30,9 +35,26 @@ export default function EmployeeDetailPage() {
       <div className="card" style={{padding:20}}><h3 style={{marginTop:0}}>Assigned devices</h3>
         {devQ.isLoading && <div className="muted">Loading...</div>}
         {devQ.data && devQ.data.results.length===0 && <div className="muted">No device assignment yet.</div>}
-        {devQ.data?.results.map(d => <div key={d.id} style={{padding:'10px 0',borderBottom:'1px solid var(--line)'}}><div style={{fontWeight:600}}>{d.device_label}</div><div className="muted" style={{fontSize:12}}>{d.ownership_type} · {d.status}</div></div>)}
+        {devQ.data?.results.map(d => <div key={d.id} style={{padding:'10px 0',borderBottom:'1px solid var(--line)'}}>
+          <div style={{fontWeight:600}}>{d.device_label}</div><div className="muted" style={{fontSize:12}}>{d.ownership_type} · {d.status}</div>
+          <div className="row" style={{marginTop:8}}>
+            {(d.status as string)==='ADMIN_APPROVAL_PENDING' && <><button className="btn btn-primary" onClick={()=>approve.mutate()} disabled={approve.isPending}>Approve</button><button className="btn" onClick={()=>reject.mutate()} disabled={reject.isPending}>Reject</button></>}
+            {d.status!=='REVOKED' && <button className="btn btn-danger" onClick={()=>revoke.mutate()} disabled={revoke.isPending}>Revoke</button>}
+          </div>
+        </div>)}
       </div>
     </div>
-    <div className="card" style={{padding:20, marginTop:16}}><h3 style={{marginTop:0}}>Timeline</h3><p className="muted" style={{marginBottom:0}}>Detailed installation/enrollment timeline coming in Phase 3-4.</p></div>
+    <div className="card" style={{padding:20, marginTop:16}}><h3 style={{marginTop:0}}>Timeline</h3>
+      {timelineQ.isLoading && <div className="muted">Loading timeline...</div>}
+      {timelineQ.error && <div style={{color:'var(--danger)'}}>Failed to load timeline.</div>}
+      {timelineQ.data?.events?.length===0 && <div className="muted">No events yet.</div>}
+      {timelineQ.data?.events?.map(ev => {
+        const meta = (ev.metadata || {}) as Record<string, unknown>;
+        const label = ev.event_type==='OTP_SENT' ? (meta.dev_mode ? 'OTP generated (dev display)' : 'OTP sent by email') : ev.event_type;
+        return <div key={ev.id} style={{padding:'8px 0',borderBottom:'1px solid var(--line)',fontSize:13}}>
+          <strong>{label}</strong> {Boolean(meta.dev_mode) && <span className="badge" style={{background:'#f59e0b',color:'#111',marginLeft:6}}>dev mode</span>} <span className="muted">{new Date(ev.created_at).toLocaleString()}</span>
+        </div>;
+      })}
+    </div>
   </div>;
 }
