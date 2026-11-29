@@ -1,3 +1,4 @@
+import logging
 from datetime import timedelta
 
 import pytest
@@ -163,8 +164,60 @@ def test_websocket_rejects_bad_token_and_accepts_admin():
         await communicator.disconnect()
         return connected
 
-    assert async_to_sync(connect)('/ws/admin/notifications/?token=not-a-jwt') is False
-    assert async_to_sync(connect)(f'/ws/admin/notifications/?token={good}') is True
+    async def connect_all():
+        return (
+            await connect('/ws/admin/notifications/?token=not-a-jwt'),
+            await connect('/ws/admin/notifications/'),
+            await connect(f'/ws/admin/notifications/?token={good}'),
+        )
+
+    bad, missing, good_connected = async_to_sync(connect_all)()
+    assert bad is False
+    assert missing is False  # missing token rejected
+    assert good_connected is True
+
+
+@pytest.mark.django_db(transaction=True)
+def test_websocket_first_message_auth_broadcasts_alert_without_logging_token(enrolled, caplog):
+    from channels.routing import URLRouter
+    from channels.testing import WebsocketCommunicator
+    from apps.security.routing import websocket_urlpatterns
+
+    from channels.db import database_sync_to_async
+
+    app = URLRouter(websocket_urlpatterns)
+    good = str(RefreshToken.for_user(enrolled['admin']).access_token)
+
+    async def run():
+        comm = WebsocketCommunicator(app, '/ws/admin/notifications/?auth=first')
+        connected, _ = await comm.connect()
+        assert connected is True
+        assert await comm.receive_json_from() == {'type': 'auth_required'}
+        await comm.send_json_to({'type': 'auth', 'token': good})
+        assert await comm.receive_json_from() == {'type': 'connected'}
+        await database_sync_to_async(create_alert)(
+            alert_type=SecurityAlert.AlertType.WRONG_DEVICE,
+            assignment=enrolled['asg'], details={'reason': 'ws-test'})
+        msg = await comm.receive_json_from(timeout=3)
+        assert msg['type'] == 'alert'
+        assert msg['alert']['alert_type'] == 'WRONG_DEVICE'
+        await comm.disconnect()
+
+    with caplog.at_level(logging.DEBUG, logger='apps.security'):
+        async_to_sync(run)()
+    assert good not in caplog.text  # our code never logs the JWT
+
+
+@pytest.mark.django_db
+def test_asgi_http_still_serves_api():
+    from channels.testing import HttpCommunicator
+    from config.asgi import application
+
+    communicator = HttpCommunicator(application, 'GET', '/api/v1/health/',
+                                    headers=[(b'host', b'testserver')])
+    response = async_to_sync(communicator.get_response)()
+    assert response['status'] == 200
+    assert b'"ok"' in response['body']
 
 
 @pytest.mark.django_db

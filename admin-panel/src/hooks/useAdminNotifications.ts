@@ -18,13 +18,13 @@ interface State {
 }
 
 function wsUrl(): string | null {
-  const token = tokenStore.getAccess();
-  if (!token) return null;
+  // No token in the URL: dev-server access logs would otherwise show the JWT.
+  if (!tokenStore.getAccess()) return null;
   const u = new URL(api.defaults.baseURL || 'http://127.0.0.1:8000/api/v1');
   u.pathname = '/ws/admin/notifications/';
-  u.search = '';
+  u.search = '?auth=first'; // opt into first-message auth; no JWT in the URL
   u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${u.toString()}?token=${encodeURIComponent(token)}`;
+  return u.toString();
 }
 
 /** Live alerts via WebSocket with auto-reconnect and polling fallback. */
@@ -54,11 +54,19 @@ export function useAdminNotifications(): State {
       const url = wsUrl();
       if (!url || stopped) return;
       try {
-        socket = new WebSocket(url);
-        socket.onopen = () => { delay = 1000; setState(s => ({ ...s, connected: true, usingPolling: false })); };
+        const ws = new WebSocket(url);
+        socket = ws;
+        ws.onopen = () => {
+          const token = tokenStore.getAccess();
+          if (!token) { ws.close(); return; }
+          // First-message auth (never put the JWT in the query string).
+          ws.send(JSON.stringify({ type: 'auth', token }));
+        };
         socket.onmessage = (event) => {
           try {
             const msg = JSON.parse(event.data) as { type?: string; alert?: LiveAlert };
+            if (msg.type === 'connected') { delay = 1000; setState(s => ({ ...s, connected: true, usingPolling: false })); return; }
+            if (msg.type === 'auth_failed') { socket?.close(); return; }
             if (msg.type === 'alert' && msg.alert) {
               const alert = msg.alert;
               seen.current.add(alert.id);
