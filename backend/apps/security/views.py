@@ -1,6 +1,7 @@
 from rest_framework import viewsets, filters
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
+from apps.accounts.permissions import IsReadOnlyStaff
 from django.utils import timezone
 from apps.accounts.permissions import IsAdminRole, IsReadOnlyStaff
 from apps.audit_logs.utils import write_audit_log
@@ -42,3 +43,11 @@ class SecurityAlertViewSet(viewsets.ReadOnlyModelViewSet):
             alert.save(update_fields=['resolved_at','resolved_by'])
             write_audit_log(actor=request.user, action='SECURITY_ALERT_RESOLVED', object_type='SecurityAlert', object_id=alert.id, metadata={'alert_type':alert.alert_type}, ip=request.META.get('REMOTE_ADDR'))
         return Response(SecurityAlertSerializer(alert).data)
+
+
+@api_view(['GET'])
+@permission_classes([IsReadOnlyStaff])
+def recent_alerts(request):
+    """Polling fallback when the WebSocket drops."""
+    qs = SecurityAlert.objects.select_related('assignment', 'assignment__employee').filter(resolved_at__isnull=True).order_by('-created_at')[:20]
+    return Response({'results': SecurityAlertSerializer(qs, many=True).data})

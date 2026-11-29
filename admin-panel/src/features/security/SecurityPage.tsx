@@ -8,7 +8,7 @@ export default function SecurityPage() {
   const resolveM = useMutation({ mutationFn: async(id:string)=> (await api.post(`/admin/security/alerts/${id}/resolve/`)).data, onSuccess:()=>qc.invalidateQueries({queryKey:['alerts']}) });
   return <div className="page">
     <h1 className="page-title">Security Centre</h1>
-    <p className="page-sub">Security alerts, failed verifications, and resolution workflow.</p>
+    <p className="page-sub">Security alerts, failed verifications, and resolution workflow. New alerts appear as live toasts (WebSocket with polling fallback).</p>
     <div className="card">
       {q.isLoading && <div style={{padding:24}}>Loading...</div>}
       {q.error && <div style={{padding:24,color:'var(--danger)'}}>Failed to load alerts.</div>}
