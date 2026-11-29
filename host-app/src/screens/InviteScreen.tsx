@@ -59,6 +59,7 @@ export default function InviteScreen(){
     {import.meta.env.DEV && <div style={{marginTop:16,padding:12,border:'1px dashed #94a3b8',borderRadius:8,fontSize:12}}>
       <div><strong>DEBUG</strong> build {APP_BUILD_TIME}</div>
       <div style={{wordBreak:'break-all'}}>API: {API_BASE_URL}</div>
+      <div style={{wordBreak:'break-all'}}>Origin: {window.location.origin}</div>
       <div className="row" style={{marginTop:8}}><button className="btn" onClick={testServer}>Test server</button></div>
       {diag && <div style={{color:'green',marginTop:6}}>{diag}</div>}
       {diagErr && <div style={{color:'var(--danger)',marginTop:6}}>{diagErr}</div>}

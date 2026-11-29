@@ -101,3 +101,23 @@ Package ID: com.trackingsystem.kavach
 - Run backend for emulator access: `python manage.py runserver 0.0.0.0:8000`
 - Host app default API base: `http://10.0.2.2:8000/api/v1` (Android emulator host alias). Override with `host-app/.env` `VITE_API_BASE_URL=...`.
 - Health endpoints: `/health/` and `/api/v1/health/` return `{"status":"ok"}`.
+
+### Capacitor WebView mixed-content fix (debug only)
+- Symptom: Chrome in emulator reaches `http://10.0.2.2:8000`, but Capacitor app shows "Cannot reach server" and backend receives no request. Cause: Capacitor default WebView origin is `https://localhost` (androidScheme=https); requesting `http://10.0.2.2:8000` is mixed content and blocked by WebView.
+- **Debug/dev only**: set `CAP_DEV=1` before building so `host-app/capacitor.config.ts` uses `server.androidScheme='http'`, `server.cleartext=true`, `server.allowNavigation` for 10.0.2.2/localhost, and `android.allowMixedContent=true`. WebView origin becomes `http://localhost`, matching backend CORS default.
+- **Release/production**: do NOT set `CAP_DEV`. Config keeps `androidScheme='https'` and no mixed content. Production API should be HTTPS with proper CORS.
+- **Exact rebuild commands (run on machine where Rolldown build is not blocked by Application Control):**
+  ```powershell
+  cd D:\TrackingSystem\EmployeeMonitoringSystem\host-app
+  $env:NODE_OPTIONS="--experimental-strip-types"
+  $env:CAP_DEV="1"                      # DEBUG/DEV ONLY - do not use for release
+  npm run build
+  npx cap sync android
+  cd android
+  $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot'  # adjust
+  $env:ANDROID_HOME='D:\TrackingSystem\Android\SDK'
+  .\gradlew.bat assembleDebug
+  adb install -r appuild\outputspk\debugpp-debug.apk
+  ```
+- Verify merged debug manifest includes `android:networkSecurityConfig="@xml/network_security_config"` and debug res has 10.0.2.2/localhost/127.0.0.1 cleartext domains: `host-app/android/app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml`.
+- DEBUG diagnostics screen now shows page origin (`window.location.origin`), API base, build stamp, and Test server button.
