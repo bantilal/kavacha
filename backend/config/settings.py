@@ -114,6 +114,7 @@ REST_FRAMEWORK = {
         'anon': '30/minute',
         'user': '120/minute',
         'login': '5/minute',
+        'enrollment': '20/minute',
     },
 }
 
@@ -136,3 +137,19 @@ SITE_BASE_URL = os.getenv('SITE_BASE_URL', 'http://127.0.0.1:8000')
 FRONTEND_BASE_URL = os.getenv('FRONTEND_BASE_URL', 'http://localhost:5173')
 APP_PACKAGE_ID = os.getenv('APP_PACKAGE_ID', 'com.trackingsystem.kavach')
 ANDROID_BUILD_TOOLS_DIR = os.getenv('ANDROID_BUILD_TOOLS_DIR', r'D:\TrackingSystem\Android\SDK\build-tools')
+
+# Phase 3
+EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@kavach.local')
+DEVICE_JWT_SECRET = os.getenv('DEVICE_JWT_SECRET', SECRET_KEY)
+DEVICE_ACCESS_MINUTES = int(os.getenv('DEVICE_ACCESS_MINUTES', '15'))
+DEVICE_REFRESH_DAYS = int(os.getenv('DEVICE_REFRESH_DAYS', '30'))
+OTP_EXP_MINUTES = int(os.getenv('OTP_EXP_MINUTES', '10'))
+OTP_MAX_ATTEMPTS = int(os.getenv('OTP_MAX_ATTEMPTS', '5'))
+OTP_RESEND_COOLDOWN_SECONDS = int(os.getenv('OTP_RESEND_COOLDOWN_SECONDS', '60'))
+ENROLLMENT_CHALLENGE_EXP_MINUTES = int(os.getenv('ENROLLMENT_CHALLENGE_EXP_MINUTES', '2'))
+# Local-dev only: returns OTP in API response. NEVER enable in production.
+DEV_SHOW_OTP = os.getenv('DEV_SHOW_OTP', 'False').lower() in ('1', 'true', 'yes')
+if DEV_SHOW_OTP and not DEBUG:
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured('DEV_SHOW_OTP=True is not allowed when DEBUG=False. Disable DEV_SHOW_OTP for non-debug environments.')

@@ -2,6 +2,7 @@ import uuid
 from django.conf import settings
 from django.db import models
 from apps.devices.models import DeviceAssignment
+from apps.employees.models import Employee
 
 
 class EnrollmentInvitation(models.Model):
@@ -34,3 +35,66 @@ class EnrollmentInvitation(models.Model):
 
     def __str__(self):
         return f"Invitation {self.assignment_id} {self.status}"
+
+
+class DeviceInstallation(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    assignment = models.ForeignKey(DeviceAssignment, on_delete=models.PROTECT, related_name='installations')
+    public_key = models.TextField()
+    key_fingerprint = models.CharField(max_length=64, unique=True)
+    installed_version_code = models.PositiveIntegerField(null=True, blank=True)
+    app_package = models.CharField(max_length=255)
+    is_verified = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=False)
+    first_launch_at = models.DateTimeField(null=True, blank=True)
+    last_seen_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Installation {self.assignment_id} {self.key_fingerprint[:12]}"
+
+
+class OtpChallenge(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    installation = models.ForeignKey(DeviceInstallation, null=True, blank=True, on_delete=models.PROTECT, related_name='otp_challenges')
+    invitation = models.ForeignKey(EnrollmentInvitation, null=True, blank=True, on_delete=models.PROTECT, related_name='otp_challenges')
+    code_hash = models.CharField(max_length=128)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    max_attempts = models.PositiveSmallIntegerField(default=5)
+    consumed_at = models.DateTimeField(null=True, blank=True)
+    resend_available_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class EnrollmentChallenge(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    installation = models.ForeignKey(DeviceInstallation, on_delete=models.PROTECT, related_name='enrollment_challenges')
+    nonce = models.CharField(max_length=128)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class ConsentRecord(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name='consent_records')
+    assignment = models.ForeignKey(DeviceAssignment, on_delete=models.PROTECT, related_name='consent_records')
+    policy_version = models.CharField(max_length=50)
+    scope = models.JSONField(default=list, blank=True)
+    accepted_at = models.DateTimeField(auto_now_add=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-accepted_at']

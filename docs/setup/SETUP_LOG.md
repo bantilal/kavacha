@@ -75,3 +75,22 @@ Package ID: com.trackingsystem.kavach
 - Android signing: release signingConfig reads `host-app/android/keystore.properties` (gitignored) or env vars; `keystore.properties.example` added; `scripts/build-release.ps1`; `.github/workflows/android-release.yml` (secrets by name only). **YOU DO**: generate keystore yourself; agent did not generate it.
 - Evidence: `pytest -q` => 18 passed; admin-panel lint/build PASS; host-app `gradlew assembleDebug` BUILD SUCCESSFUL. Smoke (APIClient/runserver): debug APK uploaded as DRAFT dev (flagged DEV ONLY in notes), published, invitation created, validate 200 masked name, authorize 200 with 5-min signed URL+sha256+size+version, download 200 bytes match (4143350), revoke then validate 404, expired signed URL 404.
 - Known: S3 adapter untested; SMS/email sending not implemented (mailto/copy only); distribution "Downloaded" based on DOWNLOAD_AUTHORIZED event (Phase 4 will refine).
+
+
+## Phase 3 - Enrollment, Verification, and Admin Approval (2026-05-29, branch phase-3)
+
+### Summary
+- Added enrollment/verification models: `DeviceInstallation`, `OtpChallenge`, `EnrollmentChallenge`, `ConsentRecord`, `SecurityAlert`; expanded `InstallationEvent` types and `DeviceAssignment` statuses/transitions (`ENROLLMENT_PENDING`, `OTP_PENDING/VERIFIED`, `KEY_PENDING/VERIFIED`, `ADMIN_APPROVAL_PENDING`, `ACTIVE`, `REJECTED`, `REVOKED`, `VERIFICATION_FAILED`).
+- Public enrollment endpoints: start, OTP send/verify, challenge, complete, consent, claim-credentials. Device JWT auth for `/api/v1/devices/status/`. Admin endpoints for pending approvals, approve/reject/revoke, timeline, security alerts.
+- OTP: hash-only storage, 10 min expiry, 5 attempts lockout+SecurityAlert, resend cooldown, console email backend default. `DEV_SHOW_OTP` (default false) can return dev OTP in send response only when `DEBUG=True`; startup refuses `DEV_SHOW_OTP=True` when `DEBUG=False`. Raw OTP never logged/audited/events/DB.
+- Claim-credentials: polling-safe; reuses fresh challenge+signature; single-use nonce, throttled, audit+event. Pending returns no tokens; approved+verified+ACTIVE returns device tokens; bad signature/revoked/suspended/rejected returns no tokens.
+- Host app: enrollment screens (Invite/OTP/Pending/Home), Android Keystore EnrollmentPlugin for keypair/signature, debug cleartext for local dev. Pending screen polls claim-credentials every ~12s after approval and stores device tokens on success. OTP screen shows dev OTP box only when API response includes `dev_otp`.
+- Admin panel: pending approvals/timeline/security center UI updates; timeline labels OTP as "OTP generated (dev display)" or "OTP sent by email" with dev badge.
+
+### Caveats
+- Host-app token storage MVP uses Capacitor Preferences; production should use Keystore-backed EncryptedSharedPreferences.
+- Company ownership managed-device hook is a stub (`is_managed_device()` true for Phase 3/7 hook).
+- `DEV_SHOW_OTP` is local-dev only. User must set `DEV_SHOW_OTP=True` in local `backend/.env` if desired; do not enable in production.
+
+### Verification (to be updated by final run)
+- pytest, admin lint/build, host-app build/cap sync/assembleDebug run recorded in final PASS/FAIL report.
