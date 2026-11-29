@@ -1,7 +1,7 @@
 import { useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
-import type { Employee, Paginated, DeviceAssignment, TimelineEvent } from '../../types';
+import type { Employee, Paginated, DeviceAssignment, TimelineResponse } from '../../types';
 
 export default function EmployeeDetailPage() {
   const { id } = useParams();
@@ -9,7 +9,7 @@ export default function EmployeeDetailPage() {
   const empQ = useQuery({ queryKey:['employee',id], queryFn: async()=> (await api.get<Employee>(`/admin/employees/${id}/`)).data });
   const devQ = useQuery({ queryKey:['employee-devices',id], queryFn: async()=> (await api.get<Paginated<DeviceAssignment>>('/admin/device-assignments/', {params:{employee:id}})).data });
   const asg = devQ.data?.results?.[0];
-  const timelineQ = useQuery({ queryKey:['timeline',asg?.id], enabled: !!asg?.id, queryFn: async()=> (await api.get<{events:TimelineEvent[]}>(`/admin/device-assignments/${asg!.id}/timeline/`)).data });
+  const timelineQ = useQuery({ queryKey:['timeline',asg?.id], enabled: !!asg?.id, queryFn: async()=> (await api.get<TimelineResponse>(`/admin/device-assignments/${asg!.id}/timeline/`)).data });
   const suspend = useMutation({ mutationFn: async()=> (await api.post(`/admin/employees/${id}/suspend/`)).data, onSuccess: ()=>{ qc.invalidateQueries({queryKey:['employee',id]}); qc.invalidateQueries({queryKey:['employees']}); }});
   const activate = useMutation({ mutationFn: async()=> (await api.post(`/admin/employees/${id}/activate/`)).data, onSuccess: ()=>{ qc.invalidateQueries({queryKey:['employee',id]}); qc.invalidateQueries({queryKey:['employees']}); }});
   const approve = useMutation({ mutationFn: async()=> (await api.post(`/admin/device-assignments/${asg!.id}/approve/`)).data, onSuccess: ()=>{ qc.invalidateQueries({queryKey:['employee-devices',id]}); qc.invalidateQueries({queryKey:['timeline',asg?.id]}); }});
@@ -48,6 +48,10 @@ export default function EmployeeDetailPage() {
       </div>
     </div>
     <div className="card" style={{padding:20, marginTop:16}}><h3 style={{marginTop:0}}>Timeline</h3>
+      {timelineQ.data?.last_heartbeat && <div className="muted" style={{fontSize:12,marginBottom:12,padding:'8px 10px',background:'var(--bg)',borderRadius:6}}>
+        Last heartbeat: {new Date(timelineQ.data.last_heartbeat.recorded_at).toLocaleString()} · v{timelineQ.data.last_heartbeat.version_code ?? '-'} · {timelineQ.data.last_heartbeat.device_model || 'unknown device'} · {timelineQ.data.last_heartbeat.battery_pct ?? '-'}% · {timelineQ.data.last_heartbeat.network_type || '-'} · {timelineQ.data.last_heartbeat.app_state}
+      </div>}
+      {timelineQ.data && !timelineQ.data.last_heartbeat && <div className="muted" style={{fontSize:12,marginBottom:12}}>No heartbeat received yet.</div>}
       {timelineQ.isLoading && <div className="muted">Loading timeline...</div>}
       {timelineQ.error && <div style={{color:'var(--danger)'}}>Failed to load timeline.</div>}
       {timelineQ.data?.events?.length===0 && <div className="muted">No events yet.</div>}

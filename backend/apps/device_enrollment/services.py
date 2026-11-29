@@ -98,6 +98,9 @@ def create_installation(invitation, app_package, version_code, public_key_pem, r
         if not created:
             # same key cannot be rebound to different assignment
             if inst.assignment_id != assignment.id:
+                from apps.security.services import create_alert
+                create_alert(alert_type=SecurityAlert.AlertType.WRONG_DEVICE, severity=SecurityAlert.Severity.HIGH,
+                             assignment=assignment, details={'reason': 'device_key_registered_elsewhere'})
                 raise ValueError('Device key already registered.')
             inst.installed_version_code = version_code
             inst.last_seen_at = timezone.now()

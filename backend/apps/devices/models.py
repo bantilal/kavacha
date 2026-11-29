@@ -39,6 +39,9 @@ class DeviceAssignment(models.Model):
     status = models.CharField(max_length=30, choices=Status.choices, default=Status.PENDING)
     requires_admin_approval = models.BooleanField(default=False)
     allow_multiple_devices = models.BooleanField(default=False)
+    # Phase 4: offline marker maintained by check_offline_devices (not by device-reported events).
+    is_offline = models.BooleanField(default=False)
+    offline_since = models.DateTimeField(null=True, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='created_device_assignments')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

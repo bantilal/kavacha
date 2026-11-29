@@ -16,6 +16,8 @@ from apps.employees.models import Employee
 from apps.app_releases.models import AppRelease
 from apps.app_releases.storage import get_storage
 from apps.installation_events.models import InstallationEvent
+from apps.security.models import SecurityAlert
+from apps.security.services import create_alert
 from .models import EnrollmentInvitation
 from .serializers import EnrollmentInvitationSerializer, EnrollmentInvitationCreateSerializer
 
@@ -146,6 +148,8 @@ def invite_validate(request):
     if inv.revoked_at or inv.redeemed_at or inv.expires_at <= now:
         if inv.expires_at <= now and not inv.revoked_at and not inv.redeemed_at:
             InstallationEvent.objects.create(assignment=inv.assignment, event_type=InstallationEvent.EventType.INVITATION_EXPIRED_ATTEMPT, metadata={'invitation_id':str(inv.id)})
+            create_alert(alert_type=SecurityAlert.AlertType.EXPIRED_INVITATION_USE, severity=SecurityAlert.Severity.LOW,
+                         assignment=inv.assignment, details={'invitation_id': str(inv.id)})
         return Response(GENERIC_INVITE_ERR, status=status.HTTP_404_NOT_FOUND)
     # mark opened once
     if not inv.link_opened_at:
@@ -178,6 +182,8 @@ def invite_download_authorize(request):
     if inv.revoked_at or inv.redeemed_at or inv.expires_at <= now:
         if inv.expires_at <= now and not inv.revoked_at and not inv.redeemed_at:
             InstallationEvent.objects.create(assignment=inv.assignment, event_type=InstallationEvent.EventType.INVITATION_EXPIRED_ATTEMPT, metadata={'invitation_id':str(inv.id)})
+            create_alert(alert_type=SecurityAlert.AlertType.EXPIRED_INVITATION_USE, severity=SecurityAlert.Severity.LOW,
+                         assignment=inv.assignment, details={'invitation_id': str(inv.id)})
         return Response(GENERIC_INVITE_ERR, status=status.HTTP_404_NOT_FOUND)
     assignment = inv.assignment
     if assignment.status == DeviceAssignment.Status.REVOKED:

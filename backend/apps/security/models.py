@@ -11,6 +11,11 @@ class SecurityAlert(models.Model):
         INVALID_SIGNATURE = 'INVALID_SIGNATURE', 'Invalid signature'
         REPEATED_INVALID_TOKEN = 'REPEATED_INVALID_TOKEN', 'Repeated invalid token'
         ENROLLMENT_LIMIT = 'ENROLLMENT_LIMIT', 'Enrollment limit exceeded'
+        # Phase 4
+        INSTALL_PERMISSION_REVOKED = 'INSTALL_PERMISSION_REVOKED', 'Install permission revoked'
+        VERSION_BELOW_MINIMUM = 'VERSION_BELOW_MINIMUM', 'Version below minimum'
+        DEVICE_OFFLINE = 'DEVICE_OFFLINE', 'Device offline'
+        EXPIRED_INVITATION_USE = 'EXPIRED_INVITATION_USE', 'Expired invitation use'
 
     class Severity(models.TextChoices):
         LOW = 'LOW', 'Low'

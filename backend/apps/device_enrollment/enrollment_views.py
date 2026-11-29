@@ -210,6 +210,9 @@ def claim_credentials(request):
             return Response({'detail': 'Verification failed.'}, status=400)
         if not verify_signature_pem(locked_inst.public_key, nonce, signature):
             SecurityAlert.objects.create(assignment=locked_asg, alert_type=SecurityAlert.AlertType.INVALID_SIGNATURE, severity=SecurityAlert.Severity.HIGH, details={'reason':'claim_bad_signature','installation_id':str(locked_inst.id)})
+            from apps.security.services import create_alert
+            create_alert(alert_type=SecurityAlert.AlertType.REPEATED_INVALID_TOKEN, severity=SecurityAlert.Severity.HIGH,
+                         assignment=locked_asg, details={'reason': 'claim_bad_signature'})
             InstallationEvent.objects.create(assignment=locked_asg, event_type=InstallationEvent.EventType.VERIFICATION_FAILED, metadata={'reason':'claim_bad_signature','installation_id':str(locked_inst.id)})
             return Response({'detail': 'Verification failed.'}, status=400)
         ch.used_at = now

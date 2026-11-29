@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     # Third-party
     'rest_framework',
     'corsheaders',
+    'channels',
     'rest_framework_simplejwt',
     'rest_framework_simplejwt.token_blacklist',
     # Local apps
@@ -68,6 +69,9 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'config.wsgi.application'
+ASGI_APPLICATION = 'config.asgi.application'
+# Dev only: in-memory channel layer (single process, no Redis). Production/Docker phase uses Redis.
+CHANNEL_LAYERS = {'default': {'BACKEND': 'channels.layers.InMemoryChannelLayer'}}
 
 DATABASES = {
     'default': {
@@ -115,6 +119,8 @@ REST_FRAMEWORK = {
         'user': '120/minute',
         'login': '5/minute',
         'enrollment': '20/minute',
+        'device_event': '60/minute',
+        'heartbeat': '30/minute',
     },
 }
 
@@ -153,3 +159,11 @@ DEV_SHOW_OTP = os.getenv('DEV_SHOW_OTP', 'False').lower() in ('1', 'true', 'yes'
 if DEV_SHOW_OTP and not DEBUG:
     from django.core.exceptions import ImproperlyConfigured
     raise ImproperlyConfigured('DEV_SHOW_OTP=True is not allowed when DEBUG=False. Disable DEV_SHOW_OTP for non-debug environments.')
+
+# Phase 4
+OFFLINE_AFTER_HOURS = int(os.getenv('OFFLINE_AFTER_HOURS', '24'))
+HEARTBEAT_RETENTION_DAYS = int(os.getenv('HEARTBEAT_RETENTION_DAYS', '90'))
+DEVICE_EVENT_MAX_BYTES = int(os.getenv('DEVICE_EVENT_MAX_BYTES', '8192'))
+ALERT_DEDUP_MINUTES = int(os.getenv('ALERT_DEDUP_MINUTES', '10'))
+PUSH_BACKEND = os.getenv('PUSH_BACKEND', 'log')  # log | fcm (fcm is a stub until production phase)
+FCM_CREDENTIALS_PATH = os.getenv('FCM_CREDENTIALS_PATH', '')  # path only; never a credential value in env

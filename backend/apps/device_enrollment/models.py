@@ -48,6 +48,7 @@ class DeviceInstallation(models.Model):
     is_active = models.BooleanField(default=False)
     first_launch_at = models.DateTimeField(null=True, blank=True)
     last_seen_at = models.DateTimeField(null=True, blank=True)
+    push_token = models.CharField(max_length=512, null=True, blank=True)  # FCM token; never logged
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -22,6 +22,11 @@ class InstallationEvent(models.Model):
         ENROLLMENT_APPROVED = 'ENROLLMENT_APPROVED', 'Enrollment approved'
         ENROLLMENT_REJECTED = 'ENROLLMENT_REJECTED', 'Enrollment rejected'
         ENROLLMENT_COMPLETED = 'ENROLLMENT_COMPLETED', 'Enrollment completed'
+        # Phase 4 (device-reported only; devices can never report verified/active)
+        DOWNLOAD_COMPLETED = 'DOWNLOAD_COMPLETED', 'Download completed'
+        INSTALL_ERROR = 'INSTALL_ERROR', 'Install error'
+        UPDATE_INSTALLED = 'UPDATE_INSTALLED', 'Update installed'
+        APP_OPENED = 'APP_OPENED', 'App opened'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     assignment = models.ForeignKey(DeviceAssignment, on_delete=models.PROTECT, related_name='installation_events')
@@ -42,3 +47,28 @@ class InstallationEvent(models.Model):
 
     def __str__(self):
         return f"{self.event_type} {self.assignment_id}"
+
+
+class Heartbeat(models.Model):
+    """Device-reported health sample. Retention is bounded by purge_old_heartbeats()."""
+    class AppState(models.TextChoices):
+        FOREGROUND = 'FOREGROUND', 'Foreground'
+        BACKGROUND = 'BACKGROUND', 'Background'
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    assignment = models.ForeignKey(DeviceAssignment, on_delete=models.PROTECT, related_name='heartbeats')
+    installation = models.ForeignKey('device_enrollment.DeviceInstallation', null=True, blank=True, on_delete=models.PROTECT, related_name='heartbeats')
+    version_code = models.PositiveIntegerField(null=True, blank=True)
+    os_version = models.CharField(max_length=32, blank=True, default='')
+    device_model = models.CharField(max_length=128, blank=True, default='')
+    battery_pct = models.PositiveSmallIntegerField(null=True, blank=True)
+    network_type = models.CharField(max_length=32, blank=True, default='')
+    app_state = models.CharField(max_length=16, choices=AppState.choices, default=AppState.FOREGROUND)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-recorded_at']
+        indexes = [models.Index(fields=['assignment', 'recorded_at'])]
+
+    def __str__(self):
+        return f"Heartbeat {self.assignment_id} {self.recorded_at}"

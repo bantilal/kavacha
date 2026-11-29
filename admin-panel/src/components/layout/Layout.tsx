@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Users, Smartphone, Mail, Package, Send, Activity, Shield, Video, ScrollText, Settings, LogOut } from 'lucide-react';
 import { useAuth } from '../../app/auth';
+import { LiveToast } from '../ui/LiveToast';
 import './layout.css';
 
 const nav = [
@@ -47,6 +48,7 @@ export function Layout() {
         </div>
       </aside>
       <main className="main"><Outlet /></main>
+      <LiveToast />
     </div>
   );
 }

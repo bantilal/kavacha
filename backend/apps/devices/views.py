@@ -6,6 +6,7 @@ from django.utils import timezone
 from apps.accounts.permissions import IsReadOnlyStaff, IsAdminRole
 from apps.audit_logs.utils import write_audit_log
 from apps.installation_events.models import InstallationEvent
+from apps.installation_events.services import timeline as build_timeline
 from apps.device_enrollment.models import DeviceInstallation
 from .models import DeviceAssignment
 from .serializers import DeviceAssignmentSerializer
@@ -111,5 +112,4 @@ class DeviceAssignmentViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['get'], url_path='timeline')
     def timeline(self, request, pk=None):
         obj = self.get_object()
-        events = InstallationEvent.objects.filter(assignment=obj).order_by('created_at').values('id','event_type','metadata','created_at')
-        return Response({'assignment': str(obj.id), 'status': obj.status, 'events': list(events)})
+        return Response(build_timeline(obj))
