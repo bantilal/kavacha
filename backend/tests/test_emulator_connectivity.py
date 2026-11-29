@@ -33,7 +33,7 @@ def test_enrollment_endpoints_allow_emulator_host_and_capacitor_origin(settings,
     raw = mk_invite()
 
     # Preflight
-    pre = c.options('/api/v1/enrollment/invite/validate/?token=x', HTTP_HOST='10.0.2.2:8000', HTTP_ORIGIN=origin, HTTP_ACCESS_CONTROL_REQUEST_METHOD='GET')
+    pre = c.options('/api/v1/enrollment/invite/validate/?token=x', HTTP_HOST='10.0.2.2:8000', HTTP_ORIGIN=origin, HTTP_ACCESS_CONTROL_REQUEST_METHOD='GET', HTTP_ACCESS_CONTROL_REQUEST_HEADERS='content-type,authorization')
     assert pre.status_code in (200, 204)
     assert pre.get('Access-Control-Allow-Origin') == origin
 
@@ -41,7 +41,7 @@ def test_enrollment_endpoints_allow_emulator_host_and_capacitor_origin(settings,
     assert r.status_code == 200
     assert r.get('Access-Control-Allow-Origin') == origin
 
-    pre2 = c.options('/api/v1/enrollment/start/', data='{}', content_type='application/json', HTTP_HOST='10.0.2.2:8000', HTTP_ORIGIN=origin, HTTP_ACCESS_CONTROL_REQUEST_METHOD='POST')
+    pre2 = c.options('/api/v1/enrollment/start/', data='{}', content_type='application/json', HTTP_HOST='10.0.2.2:8000', HTTP_ORIGIN=origin, HTTP_ACCESS_CONTROL_REQUEST_METHOD='POST', HTTP_ACCESS_CONTROL_REQUEST_HEADERS='content-type,authorization')
     assert pre2.status_code in (200, 204)
     assert pre2.get('Access-Control-Allow-Origin') == origin
 

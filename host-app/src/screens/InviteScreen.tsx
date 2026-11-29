@@ -9,19 +9,37 @@ export default function InviteScreen(){
   const [status,setStatus]=useState('');
   const [err,setErr]=useState('');
   const [accepted,setAccepted]=useState(false);
-  const [diag,setDiag]=useState('');
+  const [diag,setDiag]=useState<string[]>([]);
   const [diagErr,setDiagErr]=useState('');
   const testServer = async ()=>{
-    setDiag('Testing...'); setDiagErr('');
+    setDiag([]); setDiagErr('');
+    const base = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+    const lines:string[] = [];
+    const push = (l:string)=>{ lines.push(l); setDiag([...lines]); };
     try {
-      const base = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
       const r = await api.get('/health/', { baseURL: base + '/api/v1' });
-      setDiag(`OK ${r.status} ${JSON.stringify(r.data)}`);
+      push(`(1) GET /api/v1/health/ -> OK ${r.status} ${JSON.stringify(r.data)}`);
     } catch(e: unknown) {
-      const msg = describeApiError(e);
-      if (import.meta.env.DEV) console.error('[health] failed', { baseURL: API_BASE_URL, err: e });
-      setDiagErr(msg);
-      setDiag('');
+      push(`(1) GET /api/v1/health/ -> FAIL ${describeApiError(e)}`);
+      if (import.meta.env.DEV) console.error('[diag/health]', e);
+      return;
+    }
+    try {
+      // harmless GET to /api/v1/ - may 404 but proves reachability+CORS/preflight behavior via real request
+      const r = await api.get('/', { baseURL: base + '/api/v1', validateStatus: ()=>true });
+      push(`(2) GET /api/v1/ (reachability) -> ${r.status}`);
+    } catch(e: unknown) {
+      push(`(2) GET /api/v1/ -> FAIL ${describeApiError(e)}`);
+      if (import.meta.env.DEV) console.error('[diag/v1]', e);
+      return;
+    }
+    try {
+      const r = await api.post('/enrollment/start/', { token: 'diagnostic-dummy-token' }, { validateStatus: ()=>true });
+      const ok = r.status === 400 || r.status === 404;
+      push(`(3) POST /enrollment/start/ dummy token -> ${r.status} ${ok ? 'OK(reachable)' : 'UNEXPECTED'} ${typeof r.data==='object'?JSON.stringify(r.data):''}`);
+    } catch(e: unknown) {
+      push(`(3) POST /enrollment/start/ -> FAIL ${describeApiError(e)}`);
+      if (import.meta.env.DEV) console.error('[diag/start]', e);
     }
   };
   const start = async ()=>{
@@ -61,7 +79,7 @@ export default function InviteScreen(){
       <div style={{wordBreak:'break-all'}}>API: {API_BASE_URL}</div>
       <div style={{wordBreak:'break-all'}}>Origin: {window.location.origin}</div>
       <div className="row" style={{marginTop:8}}><button className="btn" onClick={testServer}>Test server</button></div>
-      {diag && <div style={{color:'green',marginTop:6}}>{diag}</div>}
+      {diag.map((l,i)=> <div key={i} style={{color:l.includes('FAIL')||l.includes('UNEXPECTED')?'var(--danger)':'green',marginTop:4,whiteSpace:'pre-wrap'}}>{l}</div>)}
       {diagErr && <div style={{color:'var(--danger)',marginTop:6}}>{diagErr}</div>}
     </div>}
   </div>;
