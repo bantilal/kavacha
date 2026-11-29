@@ -19,6 +19,7 @@ export default function OverviewPage() {
     ['Active', data.funnel.active || 0],
     ['Offline', data.funnel.offline || 0],
   ] : [];
+  const recent = data?.recent_activity ?? [];
   return <div className="page">
     <h1 className="page-title">Overview</h1>
     <p className="page-sub">Workspace health and onboarding status.</p>
@@ -39,10 +40,10 @@ export default function OverviewPage() {
           </div>)}
         </div>
         <div className="card" style={{padding:24}}><h3 style={{marginTop:0}}>Recent activity</h3>
-          {data.recent_activity.length===0 && <div className="muted">No events recorded yet.</div>}
-          {data.recent_activity.map(a => <div key={a.id} style={{padding:'8px 0',borderBottom:'1px solid var(--line)',fontSize:13}}>
+          {recent.length===0 && <div className="muted">No events recorded yet.</div>}
+          {recent.map(a => <div key={a.id} style={{padding:'8px 0',borderBottom:'1px solid var(--line)',fontSize:13}}>
             <strong>{a.event_type}</strong> · {a.employee} <span className="muted">({a.employee_code})</span>
-            <div className="muted" style={{fontSize:12}}>{new Date(a.created_at).toLocaleString()}</div>
+            <div className="muted" style={{fontSize:12}}>{a.created_at ? new Date(a.created_at).toLocaleString() : 'Time not reported'}</div>
           </div>)}
         </div>
       </div>
