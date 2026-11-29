@@ -69,6 +69,18 @@ def test_device_cannot_report_verified_or_active(enrolled):
 
 
 @pytest.mark.django_db
+def test_device_status_exposes_only_non_sensitive_home_fields(enrolled):
+    c = device_client(enrolled['token'])
+    r = c.get('/api/v1/devices/status/')
+    assert r.status_code == 200
+    data = r.data
+    assert data['employee_first_name'] == 'Phase' and data['organization'] == 'Kavach'
+    assert data['installed_version_code'] == 10 and data['is_offline'] is False
+    assert data['update_available'] is False and data['last_sync_at'] is not None
+    assert not any(k in data for k in ('email', 'phone', 'files', 'contacts'))
+
+
+@pytest.mark.django_db
 def test_status_engine_never_installs_from_download_alone(enrolled):
     asg = enrolled['asg']
     InstallationEvent.objects.create(assignment=asg, event_type=InstallationEvent.EventType.DOWNLOAD_AUTHORIZED, metadata={})
