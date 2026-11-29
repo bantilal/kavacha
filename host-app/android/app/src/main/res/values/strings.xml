@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kavach Host</string>
+    <string name="title_activity_main">Kavach Host</string>
+    <string name="package_name">com.trackingsystem.kavach</string>
+    <string name="custom_url_scheme">com.trackingsystem.kavach</string>
+</resources>

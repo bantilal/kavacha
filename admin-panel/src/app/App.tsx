@@ -1,0 +1,49 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AuthProvider } from './auth';
+import { ProtectedRoute } from './ProtectedRoute';
+import { Layout } from '../components/layout/Layout';
+import LoginPage from '../features/auth/LoginPage';
+import OverviewPage from '../features/dashboard/OverviewPage';
+import EmployeesPage from '../features/employees/EmployeesPage';
+import EmployeeDetailPage from '../features/employees/EmployeeDetailPage';
+import RegisterEmployeePage from '../features/employees/RegisterEmployeePage';
+import AuditLogsPage from '../features/audit/AuditLogsPage';
+import PlaceholderPage from '../components/ui/PlaceholderPage';
+
+const qc = new QueryClient();
+export function App() {
+  return (
+    <QueryClientProvider client={qc}>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route element={<ProtectedRoute />}>
+              <Route element={<Layout />}>
+                <Route path="/" element={<Navigate to="/overview" replace />} />
+                <Route path="/overview" element={<OverviewPage />} />
+                <Route path="/employees" element={<EmployeesPage />} />
+                <Route path="/employees/new" element={<RegisterEmployeePage />} />
+                <Route path="/employees/:id" element={<EmployeeDetailPage />} />
+                <Route path="/audit-logs" element={<AuditLogsPage />} />
+                <Route path="/devices" element={<PlaceholderPage title="Devices" phase="Phase 3" />} />
+                <Route path="/enrollment" element={<PlaceholderPage title="Enrollment & Invitations" phase="Phase 2-3" />} />
+                <Route path="/releases" element={<PlaceholderPage title="App Releases" phase="Phase 2" />} />
+                <Route path="/distribution" element={<PlaceholderPage title="Distribution & Tracking" phase="Phase 2-4" />} />
+                <Route path="/monitoring" element={<PlaceholderPage title="Monitoring" phase="Phase 4-5" />} />
+                <Route path="/security" element={<PlaceholderPage title="Security Centre" phase="Phase 4-5" />} />
+                <Route path="/remote-assist" element={<PlaceholderPage title="Remote Assist" phase="Phase 8" />} />
+                <Route path="/roles" element={<PlaceholderPage title="Roles" phase="Phase 1+" />} />
+                <Route path="/policies" element={<PlaceholderPage title="Policies" phase="Phase 5+" />} />
+                <Route path="/retention" element={<PlaceholderPage title="Retention" phase="Phase 5+" />} />
+                <Route path="/integrations" element={<PlaceholderPage title="Integrations" phase="Phase 2+" />} />
+              </Route>
+            </Route>
+            <Route path="*" element={<Navigate to="/overview" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}

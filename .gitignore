@@ -1,0 +1,51 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+ENV/
+env/
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+media/
+
+# Environment / secrets
+.env
+.env.*
+*.env
+backend/.env
+admin-panel/.env
+host-app/.env
+
+# Node / frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Android / Capacitor / keys
+*.jks
+*.keystore
+local.properties
+build/
+.gradle/
+.cxx/
+captures/
+.externalNativeBuild/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Coverage / test
+coverage/
+.pytest_cache/
