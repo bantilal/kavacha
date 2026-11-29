@@ -94,3 +94,10 @@ Package ID: com.trackingsystem.kavach
 
 ### Verification (to be updated by final run)
 - pytest, admin lint/build, host-app build/cap sync/assembleDebug run recorded in final PASS/FAIL report.
+
+
+### Emulator/local backend connectivity note (phase-3-emulator-fixes)
+- `backend/.env` (local only, do not commit): set `DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost,10.0.2.2` and include Capacitor origins in `CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,http://localhost,https://localhost,capacitor://localhost`.
+- Run backend for emulator access: `python manage.py runserver 0.0.0.0:8000`
+- Host app default API base: `http://10.0.2.2:8000/api/v1` (Android emulator host alias). Override with `host-app/.env` `VITE_API_BASE_URL=...`.
+- Health endpoints: `/health/` and `/api/v1/health/` return `{"status":"ok"}`.
