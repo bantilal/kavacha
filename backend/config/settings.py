@@ -127,3 +127,12 @@ SIMPLE_JWT = {
 
 CORS_ALLOWED_ORIGINS = [o.strip() for o in os.getenv('CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173').split(',') if o.strip()]
 CORS_ALLOW_CREDENTIALS = True
+
+# Phase 2
+STORAGE_BACKEND = os.getenv('STORAGE_BACKEND', 'local')  # local | s3 (S3 adapter untested)
+PRIVATE_MEDIA_ROOT = BASE_DIR / 'private_media'
+DOWNLOAD_SIGNING_SECRET = os.getenv('DOWNLOAD_SIGNING_SECRET', SECRET_KEY)
+SITE_BASE_URL = os.getenv('SITE_BASE_URL', 'http://127.0.0.1:8000')
+FRONTEND_BASE_URL = os.getenv('FRONTEND_BASE_URL', 'http://localhost:5173')
+APP_PACKAGE_ID = os.getenv('APP_PACKAGE_ID', 'com.trackingsystem.kavach')
+ANDROID_BUILD_TOOLS_DIR = os.getenv('ANDROID_BUILD_TOOLS_DIR', r'D:\TrackingSystem\Android\SDK\build-tools')
