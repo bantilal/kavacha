@@ -36,10 +36,13 @@ export default function EmployeeDetailPage() {
         {devQ.isLoading && <div className="muted">Loading...</div>}
         {devQ.data && devQ.data.results.length===0 && <div className="muted">No device assignment yet.</div>}
         {devQ.data?.results.map(d => <div key={d.id} style={{padding:'10px 0',borderBottom:'1px solid var(--line)'}}>
-          <div style={{fontWeight:600}}>{d.device_label}</div><div className="muted" style={{fontSize:12}}>{d.ownership_type} · {d.status}</div>
+          <div style={{fontWeight:600}}>{d.device_label}</div>
+          <div className="muted" style={{fontSize:12}}>{d.ownership_type} · <span className={`badge badge-${String(d.status).toLowerCase().includes('pending')?'pending':String(d.status).toLowerCase()==='active'?'active':'suspended'}`}>{d.status}</span></div>
+          {(d.status as string)==='ADMIN_APPROVAL_PENDING' && <div className="muted" style={{fontSize:12,marginTop:6}}>Device has completed verification and is awaiting admin approval.</div>}
+          {(d.status as string)==='PENDING' && <div className="muted" style={{fontSize:12,marginTop:6}}>Enrollment not started yet. Create/send an invitation from Enrollment, then device must complete OTP + verification before approval appears.</div>}
           <div className="row" style={{marginTop:8}}>
-            {(d.status as string)==='ADMIN_APPROVAL_PENDING' && <><button className="btn btn-primary" onClick={()=>approve.mutate()} disabled={approve.isPending}>Approve</button><button className="btn" onClick={()=>reject.mutate()} disabled={reject.isPending}>Reject</button></>}
-            {d.status!=='REVOKED' && <button className="btn btn-danger" onClick={()=>revoke.mutate()} disabled={revoke.isPending}>Revoke</button>}
+            {(d.status as string)==='ADMIN_APPROVAL_PENDING' && <><button className="btn btn-primary" onClick={()=>{ if(window.confirm('Approve this device enrollment?')) approve.mutate(); }} disabled={approve.isPending}>Approve device</button><button className="btn" onClick={()=>{ if(window.confirm('Reject this device enrollment?')) reject.mutate(); }} disabled={reject.isPending}>Reject</button></>}
+            {d.status!=='REVOKED' && <button className="btn btn-danger" onClick={()=>{ if(window.confirm('Revoke this device assignment?')) revoke.mutate(); }} disabled={revoke.isPending}>Revoke</button>}
           </div>
         </div>)}
       </div>
