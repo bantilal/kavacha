@@ -5,6 +5,8 @@ const baseURL = (import.meta.env.VITE_API_BASE_URL || 'http://10.0.2.2:8000/api/
 export const API_BASE_URL = baseURL;
 export const APP_BUILD_TIME = typeof __BUILD_TIME__ !== 'undefined' ? __BUILD_TIME__ : 'dev';
 export const APP_VERSION = import.meta.env.VITE_APP_VERSION || '1.0.0';
+export const APP_VERSION_CODE = Number(import.meta.env.VITE_APP_VERSION_CODE || 1);
+export const APP_PACKAGE_ID = import.meta.env.VITE_APP_PACKAGE_ID || 'com.trackingsystem.kavach';
 export const api = axios.create({ baseURL, timeout: 15000 });
 
 export function describeApiError(e: unknown): string {

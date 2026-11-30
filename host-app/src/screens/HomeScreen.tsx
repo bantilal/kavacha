@@ -3,6 +3,8 @@ import { APP_BUILD_TIME, APP_VERSION, api, describeApiError, getToken } from '..
 import { startHeartbeatWorker } from '../services/heartbeatWorker';
 import { flushQueue, queuedCount, reportAppOpened, reportInstallError, type SendResult } from '../services/reporting';
 import { registerPushTokenIfConfigured, type PushStatus } from '../services/push';
+import { useAppUpdate } from '../services/useAppUpdate';
+import UpdateDialog from '../components/UpdateDialog';
 import type { DeviceStatus } from '../types';
 
 type Tab = 'home' | 'privacy' | 'updates' | 'help';
@@ -26,6 +28,14 @@ export default function HomeScreen() {
   const [reportMsg, setReportMsg] = useState('');
   const [syncing, setSyncing] = useState(false);
   const [problemCode, setProblemCode] = useState('INSTALL_BLOCKED');
+  const appUpdate = useAppUpdate();
+  const [showUpdateDialog, setShowUpdateDialog] = useState(false);
+  const [dismissedUpdateCode, setDismissedUpdateCode] = useState<number | null>(null);
+
+  useEffect(() => {
+    const code = appUpdate.update?.latest_version_code;
+    if (appUpdate.update?.update_available && code != null && dismissedUpdateCode !== code) setShowUpdateDialog(true);
+  }, [appUpdate.update, dismissedUpdateCode]);
 
   const loadStatus = useCallback(async () => {
     try {
@@ -134,12 +144,24 @@ export default function HomeScreen() {
       {tab === 'updates' && <div className="card">
         <h2>Updates</h2>
         {stateNotice}
-        {status && <>
-          <p>Installed: {status.installed_version_name || (status.installed_version_code ? `version code ${status.installed_version_code}` : 'Not reported yet')}</p>
-          <p>Latest published for your channel: {status.latest_version_name || 'No release information available yet'}</p>
-          {status.update_available
-            ? <div className="banner banner-warn" role="status">An update is available. Ask your administrator to publish it to your assignment; this app does not silently install packages or bypass OS permissions.</div>
+        {status && <p>Installed: {status.installed_version_name || (status.installed_version_code ? `version code ${status.installed_version_code}` : 'Not reported yet')}</p>}
+        {appUpdate.loading && <p className="muted">Checking your release channel…</p>}
+        {appUpdate.error && <div className="banner banner-warn" role="alert">Update check failed: {appUpdate.error}<div style={{ marginTop: 8 }}><button className="btn" onClick={() => void appUpdate.refresh()}>Retry</button></div></div>}
+        {appUpdate.update && !appUpdate.loading && <>
+          <p>Latest published for your channel: {appUpdate.update.latest_version || (appUpdate.update.latest_version_code ? `version code ${appUpdate.update.latest_version_code}` : 'No release information available yet')}</p>
+          {appUpdate.update.update_available
+            ? <div className="banner banner-warn" role="status">
+                {appUpdate.update.mandatory ? 'A required update is available.' : 'An update is available.'}
+                {' '}Installation opens the Android installer and needs your confirmation.
+              </div>
             : <p className="muted">No update is available for your channel.</p>}
+          <p className="muted" style={{ fontSize: 12 }}>
+            Metadata signature: {appUpdate.update.metadata_signature_status === 'signed' ? 'verified signature provided' : appUpdate.update.metadata_signature_status === 'skipped-no-key' ? 'not configured (development)' : appUpdate.update.metadata_signature_status}
+          </p>
+          <div className="row" style={{ marginTop: 12 }}>
+            <button className="btn btn-primary" disabled={!appUpdate.update.update_available} onClick={() => setShowUpdateDialog(true)}>Review update</button>
+            <button className="btn" disabled={appUpdate.loading} onClick={() => void appUpdate.refresh()}>Check again</button>
+          </div>
         </>}
       </div>}
 
@@ -152,6 +174,16 @@ export default function HomeScreen() {
         </ul>
       </div>}
     </div>
+    {showUpdateDialog && appUpdate.update?.update_available && <UpdateDialog
+      update={appUpdate.update}
+      installing={appUpdate.installing}
+      message={appUpdate.installMessage}
+      onInstall={() => void appUpdate.install()}
+      onClose={() => {
+        setShowUpdateDialog(false);
+        setDismissedUpdateCode(appUpdate.update?.latest_version_code ?? null);
+      }}
+    />}
     <nav className="bottom-nav" aria-label="Home sections">
       {TABS.map(({ key, label }) => <button key={key} className={`tab-button${tab === key ? ' active' : ''}`}
         aria-current={tab === key ? 'page' : undefined} onClick={() => setTab(key)}>{label}</button>)}

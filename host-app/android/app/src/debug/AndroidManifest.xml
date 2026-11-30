@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Debug-key builds are visibly labelled DEV ONLY; cleartext domains stay dev-only. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <application
+        android:label="Kavach DEV ONLY"
         android:networkSecurityConfig="@xml/network_security_config"
-        tools:targetApi="n" />
+        tools:replace="android:label"
+        tools:targetApi="n">
+        <activity
+            android:name=".MainActivity"
+            android:label="Kavach DEV ONLY"
+            tools:replace="android:label" />
+    </application>
 </manifest>

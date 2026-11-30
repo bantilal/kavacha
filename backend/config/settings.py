@@ -169,3 +169,6 @@ DEVICE_EVENT_MAX_BYTES = int(os.getenv('DEVICE_EVENT_MAX_BYTES', '8192'))
 ALERT_DEDUP_MINUTES = int(os.getenv('ALERT_DEDUP_MINUTES', '10'))
 PUSH_BACKEND = os.getenv('PUSH_BACKEND', 'log')  # log | fcm (fcm is a stub until production phase)
 FCM_CREDENTIALS_PATH = os.getenv('FCM_CREDENTIALS_PATH', '')  # path only; never a credential value in env
+
+# Phase 6 - optional Ed25519 update-metadata signing (path to a PEM file OUTSIDE the repo).
+UPDATE_SIGNING_PRIVATE_KEY = os.getenv('UPDATE_SIGNING_PRIVATE_KEY', '')

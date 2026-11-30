@@ -33,6 +33,10 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Debug-key APKs must never look like production builds.
+            versionNameSuffix "-dev-only"
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

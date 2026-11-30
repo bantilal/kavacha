@@ -20,7 +20,9 @@ urlpatterns = [
     path('api/v1/admin/', include('apps.device_enrollment.urls')),
     path('api/v1/admin/', include('apps.app_distribution.urls')),
     path('api/v1/admin/', include('apps.security.urls')),
+    path('api/v1/admin/', include('apps.app_releases.admin_update_urls')),
     path('api/v1/enrollment/', include('apps.device_enrollment.public_urls')),
     path('api/v1/devices/', include('apps.device_enrollment.device_urls')),
+    path('api/v1/', include('apps.app_releases.update_urls')),
     path('api/v1/', include('apps.app_releases.urls')),
 ]
