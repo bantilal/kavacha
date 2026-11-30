@@ -178,6 +178,7 @@ export default function HomeScreen() {
         <ul className="data-list">
           <li>App version: {APP_VERSION}</li>
           <li>Build time: {APP_BUILD_TIME}</li>
+          {status && <li>Device management: {status.device_management || 'Not reported'}</li>}
         </ul>
       </div>}
     </div>

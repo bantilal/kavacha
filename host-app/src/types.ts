@@ -9,6 +9,7 @@ export interface DeviceStatus {
   installed_version_name: string;
   latest_version_name: string;
   device_model: string;
+  device_management: string;
   last_sync_at: string | null;
   update_available: boolean;
 }

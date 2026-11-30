@@ -176,6 +176,11 @@ class IsDeviceAuthenticated(BasePermission):
     def has_permission(self, request, view):
         return hasattr(request.user, 'installation')
 
+def _managed(assignment):
+    from apps.devices.services import is_managed_device
+    return is_managed_device(assignment)
+
+
 @api_view(['GET'])
 @authentication_classes([DeviceJWTAuthentication])
 @permission_classes([IsDeviceAuthenticated])
@@ -209,6 +214,9 @@ def device_status(request):
         'installed_version_name': installed_release.version_name if installed_release else '',
         'latest_version_name': latest_release.version_name if latest_release else '',
         'device_model': heartbeat.device_model if heartbeat else '',
+        'device_management': ('Work-scope only (BYOD)' if assignment.ownership_type == 'BYOD'
+                              else 'Company-managed (MOCK provider)' if _managed(assignment)
+                              else 'Company-owned, not enrolled in MDM'),
         'last_sync_at': heartbeat.recorded_at if heartbeat else inst.last_seen_at,
         'update_available': update_available,
     })

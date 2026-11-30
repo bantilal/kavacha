@@ -32,6 +32,9 @@ class InstallationEvent(models.Model):
         MONITORING_RESUMED = 'MONITORING_RESUMED', 'Monitoring resumed by employee'
         WORK_USAGE_SYNCED = 'WORK_USAGE_SYNCED', 'Approved work-app usage synced'
         PRIVACY_REQUEST_CREATED = 'PRIVACY_REQUEST_CREATED', 'Privacy request created'
+        # Phase 7 (MDM commands; BYOD devices never receive full-device actions)
+        MDM_COMMAND_ISSUED = 'MDM_COMMAND_ISSUED', 'MDM command issued'
+        MDM_COMMAND_FAILED = 'MDM_COMMAND_FAILED', 'MDM command failed'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     assignment = models.ForeignKey(DeviceAssignment, on_delete=models.PROTECT, related_name='installation_events')

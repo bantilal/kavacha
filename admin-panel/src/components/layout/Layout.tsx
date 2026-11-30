@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Smartphone, Mail, Package, Send, Activity, Shield, Video, ScrollText, Settings, Database, LogOut } from 'lucide-react';
+import { LayoutDashboard, Users, Smartphone, Mail, Package, Send, Activity, Shield, Video, ScrollText, Settings, Database, Lock, LogOut } from 'lucide-react';
 import { useAuth } from '../../app/auth';
 import { LiveToast } from '../ui/LiveToast';
 import './layout.css';
@@ -17,6 +17,7 @@ const nav = [
   ]},
   { group:'OPERATIONS', items:[
     {to:'/monitoring', label:'Monitoring', icon:Activity},
+    {to:'/mdm', label:'MDM', icon:Lock},
     {to:'/security', label:'Security centre', icon:Shield},
     {to:'/remote-assist', label:'Remote assist', icon:Video},
     {to:'/audit-logs', label:'Audit logs', icon:ScrollText},
