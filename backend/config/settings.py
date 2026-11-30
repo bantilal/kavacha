@@ -172,3 +172,10 @@ FCM_CREDENTIALS_PATH = os.getenv('FCM_CREDENTIALS_PATH', '')  # path only; never
 
 # Phase 6 - optional Ed25519 update-metadata signing (path to a PEM file OUTSIDE the repo).
 UPDATE_SIGNING_PRIVATE_KEY = os.getenv('UPDATE_SIGNING_PRIVATE_KEY', '')
+
+# Phase 5 - work-scope monitoring/privacy. Only these narrow scopes are honoured.
+MONITORING_RETENTION_DAYS = int(os.getenv('MONITORING_RETENTION_DAYS', '90'))
+MONITORING_NOTICE_VERSION = os.getenv('MONITORING_NOTICE_VERSION', '1.0')
+MONITORING_CONSENT_SCOPE = os.getenv('MONITORING_CONSENT_SCOPE', 'device_status,app_version,approved_work_apps')
+WORK_USAGE_MAX_APPS = int(os.getenv('WORK_USAGE_MAX_APPS', '50'))
+WORK_USAGE_MAX_DAYS_OLD = int(os.getenv('WORK_USAGE_MAX_DAYS_OLD', '30'))

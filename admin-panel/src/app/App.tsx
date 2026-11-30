@@ -13,6 +13,8 @@ import EnrollmentPage from '../features/enrollment/EnrollmentPage';
 import ReleasesPage from '../features/releases/ReleasesPage';
 import DistributionPage from '../features/distribution/DistributionPage';
 import SecurityPage from '../features/security/SecurityPage';
+import MonitoringPage from '../features/monitoring/MonitoringPage';
+import PrivacyPage from '../features/monitoring/PrivacyPage';
 import PlaceholderPage from '../components/ui/PlaceholderPage';
 
 const qc = new QueryClient();
@@ -35,8 +37,10 @@ export function App() {
                 <Route path="/enrollment" element={<EnrollmentPage />} />
                 <Route path="/releases" element={<ReleasesPage />} />
                 <Route path="/distribution" element={<DistributionPage />} />
-                <Route path="/monitoring" element={<PlaceholderPage title="Monitoring" phase="Phase 4-5" />} />
+                <Route path="/monitoring" element={<MonitoringPage />} />
                 <Route path="/security" element={<SecurityPage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
+                <Route path="/retention" element={<PrivacyPage />} />
                 <Route path="/remote-assist" element={<PlaceholderPage title="Remote Assist" phase="Phase 8" />} />
                 <Route path="/roles" element={<PlaceholderPage title="Roles" phase="Phase 1+" />} />
                 <Route path="/policies" element={<PlaceholderPage title="Policies" phase="Phase 5+" />} />

@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Smartphone, Mail, Package, Send, Activity, Shield, Video, ScrollText, Settings, LogOut } from 'lucide-react';
+import { LayoutDashboard, Users, Smartphone, Mail, Package, Send, Activity, Shield, Video, ScrollText, Settings, Database, LogOut } from 'lucide-react';
 import { useAuth } from '../../app/auth';
 import { LiveToast } from '../ui/LiveToast';
 import './layout.css';
@@ -22,6 +22,7 @@ const nav = [
     {to:'/audit-logs', label:'Audit logs', icon:ScrollText},
   ]},
   { group:'PREFERENCES', items:[
+    {to:'/privacy', label:'Privacy & data', icon:Database},
     {to:'/roles', label:'Roles', icon:Settings},
   ]},
 ];

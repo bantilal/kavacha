@@ -13,6 +13,34 @@ export interface DeviceStatus {
   update_available: boolean;
 }
 
+export interface MonitoringConfig {
+  monitoring_enabled: boolean;
+  reason: string;
+  ownership_type: 'COMPANY' | 'BYOD';
+  assignment_status: string;
+  consent_active: boolean;
+  consent_policy_version: string;
+  privacy_notice_version: string;
+  paused: boolean;
+  pause_until: string | null;
+  pause_reason: string;
+  can_pause: boolean;
+  collection: string[];
+  forbidden: string[];
+  retention_days: number;
+  approved_apps: Array<{ package_name: string; label: string }>;
+  server_time: string;
+}
+
+export interface PrivacyRequest {
+  id: string;
+  request_type: 'EXPORT' | 'DELETE';
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'COMPLETED';
+  reason: string;
+  created_at: string;
+  resolved_at: string | null;
+}
+
 export interface AppUpdateInfo {
   update_available: boolean;
   latest_version: string | null;
