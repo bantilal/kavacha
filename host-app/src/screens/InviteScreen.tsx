@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, API_BASE_URL, APP_BUILD_TIME, describeApiError, setToken } from '../api';
 import Enrollment from '../plugins/enrollment';
+import PrivacyNotice, { PRIVACY_NOTICE_VERSION } from '../components/PrivacyNotice';
 
 export default function InviteScreen(){
   const nav = useNavigate();
@@ -53,7 +54,7 @@ export default function InviteScreen(){
       const st = await api.post('/enrollment/start/', {token, app_package: pkg, version_code: version, public_key: kp.publicKeyPem});
       await setToken('invite_token', token);
       await setToken('installation_id', st.data.installation_id);
-      await api.post('/enrollment/consent/', {token, installation_id: st.data.installation_id, policy_version:'1.0', scope:['device_status','app_version','approved_work_apps']});
+      await api.post('/enrollment/consent/', {token, installation_id: st.data.installation_id, policy_version: PRIVACY_NOTICE_VERSION, scope:['device_status','app_version','approved_work_apps']});
       setStatus('Consent recorded. Sending OTP to your registered contact...');
       const otp = await api.post('/enrollment/otp/send/', {token, installation_id: st.data.installation_id});
       nav('/otp', { state: { dev_otp: otp.data?.dev_otp, dev_mode: otp.data?.dev_mode } });
@@ -68,8 +69,8 @@ export default function InviteScreen(){
   return <div className="card">
     <h1>Kavach Enrollment</h1>
     <p className="muted">Use the invitation link/token provided by your organization. This app collects only approved work-scope data. No hidden camera/mic/screen capture.</p>
-    <div className="banner banner-warn"><strong>Privacy notice (placeholder)</strong><div className="muted">You will see what data is collected. Personal/BYOD data is limited to approved work apps. This notice needs legal review before pilot.</div></div>
-    <label><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)}/> I understand and accept the privacy notice.</label>
+    <PrivacyNotice compact />
+    <label><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)}/> I understand and accept privacy notice v{PRIVACY_NOTICE_VERSION}.</label>
     <input className="input" placeholder="Paste invitation token" value={token} onChange={e=>setTokenInput(e.target.value.trim())} />
     <div className="row"><button className="btn btn-primary" onClick={start} disabled={!token || !accepted}>Continue</button></div>
     {status && <p className="muted">{status}</p>}

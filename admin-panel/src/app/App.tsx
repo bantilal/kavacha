@@ -18,7 +18,10 @@ import PrivacyPage from '../features/monitoring/PrivacyPage';
 import MdmPage from '../features/mdm/MdmPage';
 import IntegrationsPage from '../features/integrations/IntegrationsPage';
 import AssistPage from '../features/remote-assist/AssistPage';
-import PlaceholderPage from '../components/ui/PlaceholderPage';
+import DevicesPage from '../features/devices/DevicesPage';
+import RolesPage from '../features/roles/RolesPage';
+import PoliciesPage from '../features/pilot/PoliciesPage';
+import PilotReadinessPage from '../features/pilot/PilotReadinessPage';
 
 const qc = new QueryClient();
 export function App() {
@@ -36,7 +39,7 @@ export function App() {
                 <Route path="/employees/new" element={<RegisterEmployeePage />} />
                 <Route path="/employees/:id" element={<EmployeeDetailPage />} />
                 <Route path="/audit-logs" element={<AuditLogsPage />} />
-                <Route path="/devices" element={<PlaceholderPage title="Devices" phase="Phase 3" />} />
+                <Route path="/devices" element={<DevicesPage />} />
                 <Route path="/enrollment" element={<EnrollmentPage />} />
                 <Route path="/releases" element={<ReleasesPage />} />
                 <Route path="/distribution" element={<DistributionPage />} />
@@ -46,8 +49,9 @@ export function App() {
                 <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/retention" element={<PrivacyPage />} />
                 <Route path="/remote-assist" element={<AssistPage />} />
-                <Route path="/roles" element={<PlaceholderPage title="Roles" phase="Phase 1+" />} />
-                <Route path="/policies" element={<PlaceholderPage title="Policies" phase="Phase 5+" />} />
+                <Route path="/roles" element={<RolesPage />} />
+                <Route path="/policies" element={<PoliciesPage />} />
+                <Route path="/pilot-readiness" element={<PilotReadinessPage />} />
                 <Route path="/integrations" element={<IntegrationsPage />} />
               </Route>
             </Route>
