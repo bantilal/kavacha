@@ -9,6 +9,7 @@ import { useRemoteAssist } from '../services/useRemoteAssist';
 import UpdateDialog from '../components/UpdateDialog';
 import PrivacyPanel from '../components/PrivacyPanel';
 import AssistPanel from '../components/AssistPanel';
+import { PRIVACY_NOTICE_VERSION } from '../components/PrivacyNotice';
 import type { DeviceStatus } from '../types';
 
 type Tab = 'home' | 'assist' | 'privacy' | 'updates' | 'help';
@@ -190,6 +191,7 @@ export default function HomeScreen() {
         <ul className="data-list">
           <li>App version: {APP_VERSION}</li>
           <li>Build time: {APP_BUILD_TIME}</li>
+          <li>Privacy notice: v{PRIVACY_NOTICE_VERSION}</li>
           {status && <li>Device management: {status.device_management || 'Not reported'}</li>}
         </ul>
       </div>}

@@ -21,10 +21,12 @@ const nav = [
     {to:'/security', label:'Security centre', icon:Shield},
     {to:'/remote-assist', label:'Remote assist', icon:Video},
     {to:'/audit-logs', label:'Audit logs', icon:ScrollText},
+    {to:'/pilot-readiness', label:'Pilot readiness', icon:Shield},
   ]},
   { group:'PREFERENCES', items:[
     {to:'/privacy', label:'Privacy & data', icon:Database},
     {to:'/roles', label:'Roles', icon:Settings},
+    {to:'/integrations', label:'Integrations', icon:Settings},
   ]},
 ];
 
@@ -39,8 +41,8 @@ export function Layout() {
         <nav className="nav">
           {nav.map(g => <div key={g.group} className="nav-group"><div className="nav-group-label">{g.group}</div>{g.items.map(it => {
             const Icon = it.icon;
-            // role-based hiding: auditors see audit logs/overview; support read-only sees most; keep simple for phase 1
-            if (user?.role === 'AUDITOR' && !['/overview','/audit-logs'].includes(it.to)) return null;
+            // Auditors get read-only pages backed by IsAuditorOrAdminRead/CanReadPilot.
+            if (user?.role === 'AUDITOR' && !['/overview','/audit-logs','/pilot-readiness','/roles','/integrations'].includes(it.to)) return null;
             return <NavLink key={it.to} to={it.to} className={({isActive})=> 'nav-item' + (isActive?' active':'')}><Icon size={16}/><span>{it.label}</span></NavLink>;
           })}</div>)}
         </nav>

@@ -43,6 +43,9 @@ class InstallationEvent(models.Model):
         REMOTE_ASSIST_DECLINED = 'REMOTE_ASSIST_DECLINED', 'Remote assist declined'
         REMOTE_ASSIST_EXPIRED = 'REMOTE_ASSIST_EXPIRED', 'Remote assist expired'
         REMOTE_ASSIST_FAILED = 'REMOTE_ASSIST_FAILED', 'Remote assist failed'
+        # Phase 9 (explicit, audited re-enrol of an ACTIVE assignment)
+        CREDENTIALS_REVOKED = 'CREDENTIALS_REVOKED', 'Device credentials revoked by re-enrol'
+        RE_ENROLLED = 'RE_ENROLLED', 'Assignment reset for re-enrolment'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     assignment = models.ForeignKey(DeviceAssignment, on_delete=models.PROTECT, related_name='installation_events')

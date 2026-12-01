@@ -20,6 +20,20 @@ export interface AssistProviderInfo { name: string; label: string; real_media: b
 export interface AssistSessionRow { id: string; installation_id: string; employee: string; employee_code: string; device_label: string; ownership_type: 'COMPANY'|'BYOD'; status: 'REQUESTED'|'DECLINED'|'ACTIVE'|'STOPPED'|'EXPIRED'|'FAILED'; requested_mode: 'VIEW_ONLY'|'CONTROL'; active_mode: ''|'VIEW_ONLY'|'CONTROL'; reason: string; duration_minutes: number; requested_by: string; consent_at?: string|null; consent_version: string; accessibility_consent: boolean; started_at?: string|null; expires_at?: string|null; stopped_at?: string|null; stop_reason: string; provider: string; provider_room: string; recording_enabled: false; created_at: string; }
 export interface AssistEventRow { id: string; event_type: string; actor: string; metadata: Record<string, unknown>; created_at: string; }
 export interface RetentionInfo { monitoring_retention_days: number; heartbeat_retention_days: number; usage_rows: number; heartbeat_rows: number; pending_requests: number; append_only: string[]; maintenance_commands: string[]; }
+export interface PilotCheck { id: string; label: string; status: 'PASS'|'WARN'|'FAIL'; detail: string; }
+export interface PilotReadiness {
+  generated_by: { id: string; email: string; role: Role } | null;
+  overall: 'PASS'|'WARN'|'FAIL';
+  mock_pilot_ready: boolean;
+  real_vendor_ready: boolean;
+  checks: PilotCheck[];
+  policies: Record<string, string|number|boolean>;
+  providers: { mdm: MdmProviderInfo; remote_assist: AssistProviderInfo };
+  external_dependencies_pending: string[];
+  note: string;
+}
+export interface PilotRole { role: Role; label: string; can_manage: boolean; can_reenrol: boolean; description: string; user_count: number; }
+export interface PilotRoles { current_user: { id: string; email: string; role: Role }; roles: PilotRole[]; total_users: number; note: string; }
 
 export interface SecurityAlert { id: string; assignment?: string|null; assignment_label?: string|null; employee_name?: string|null; alert_type: string; severity: 'LOW'|'MEDIUM'|'HIGH'|'CRITICAL'; details: Record<string, unknown>; resolved_at?: string|null; created_at: string; }
 export interface TimelineEvent { id: string; event_type: string; metadata: Record<string, unknown>; created_at: string; }

@@ -14,6 +14,25 @@ SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'dev-insecure-change-me')
 DEBUG = os.getenv('DJANGO_DEBUG', 'True').lower() in ('1', 'true', 'yes')
 ALLOWED_HOSTS = [h.strip() for h in os.getenv('DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost,10.0.2.2').split(',') if h.strip()]
 
+
+def _env_bool(name, default=False):
+    return os.getenv(name, str(default)).lower() in ('1', 'true', 'yes')
+
+
+# Phase 9 - transport security. Development stays unchanged; DEBUG=False uses
+# secure defaults unless an operator explicitly overrides them.
+SECURE_SSL_REDIRECT = _env_bool('DJANGO_SECURE_SSL_REDIRECT', not DEBUG)
+SECURE_HSTS_SECONDS = int(os.getenv('DJANGO_SECURE_HSTS_SECONDS', '31536000' if not DEBUG else '0'))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool('DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS', not DEBUG)
+SECURE_HSTS_PRELOAD = _env_bool('DJANGO_SECURE_HSTS_PRELOAD', not DEBUG)
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = os.getenv('DJANGO_SECURE_REFERRER_POLICY', 'same-origin')
+SESSION_COOKIE_SECURE = _env_bool('DJANGO_SESSION_COOKIE_SECURE', not DEBUG)
+CSRF_COOKIE_SECURE = _env_bool('DJANGO_CSRF_COOKIE_SECURE', not DEBUG)
+X_FRAME_OPTIONS = 'DENY'
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.getenv('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+
+
 INSTALLED_APPS = [
     # Must be first: Channels/Daphne replaces the dev WSGI runserver with an ASGI server.
     'daphne',
@@ -40,6 +59,7 @@ INSTALLED_APPS = [
     'apps.monitoring',
     'apps.mdm',
     'apps.remote_assist',
+    'apps.pilot',
     'apps.security',
     'apps.audit_logs',
 ]
@@ -125,6 +145,7 @@ REST_FRAMEWORK = {
         'enrollment': '20/minute',
         'device_event': '60/minute',
         'heartbeat': '30/minute',
+        'pilot': '10/minute',
     },
 }
 
