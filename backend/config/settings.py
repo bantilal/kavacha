@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'apps.device_enrollment',
     'apps.installation_events',
     'apps.monitoring',
+    'apps.mdm',
     'apps.security',
     'apps.audit_logs',
 ]
@@ -179,3 +180,8 @@ MONITORING_NOTICE_VERSION = os.getenv('MONITORING_NOTICE_VERSION', '1.0')
 MONITORING_CONSENT_SCOPE = os.getenv('MONITORING_CONSENT_SCOPE', 'device_status,app_version,approved_work_apps')
 WORK_USAGE_MAX_APPS = int(os.getenv('WORK_USAGE_MAX_APPS', '50'))
 WORK_USAGE_MAX_DAYS_OLD = int(os.getenv('WORK_USAGE_MAX_DAYS_OLD', '30'))
+
+# Phase 7 - MDM provider boundary. 'mock' is safe locally; 'amapi' is a stub until
+# a real Google Cloud enterprise/vendor is chosen and credentials are supplied.
+MDM_PROVIDER = os.getenv('MDM_PROVIDER', 'mock')
+MDM_MOCK_FAIL_COMMANDS = os.getenv('MDM_MOCK_FAIL_COMMANDS', 'False').lower() in ('1', 'true', 'yes')

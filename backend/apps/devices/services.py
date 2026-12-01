@@ -6,9 +6,23 @@ from .models import DeviceAssignment
 
 
 def is_managed_device(assignment) -> bool:
-    """Phase 7 stub: COMPANY ownership MDM check hook. Returns True for now.
-    TODO Phase 7: replace with real ManagedDevice compliance check."""
-    return True
+    """Phase 7: ask the configured MDM provider; BYOD is work-scope only.
+
+    The mock provider reports company-owned assignments as managed. A stubbed
+    AMAPI provider is unavailable by design until a real vendor is chosen.
+    """
+    from apps.mdm.providers import ProviderUnavailable, get_provider
+
+    if assignment.ownership_type == DeviceAssignment.OwnershipType.BYOD:
+        return False
+    try:
+        provider = get_provider()
+        installation = assignment.installations.order_by('-created_at').first()
+        if not installation:
+            return False
+        return bool(provider.get_device_state(installation).get('managed'))
+    except ProviderUnavailable:
+        return False
 
 
 ALLOWED = {
