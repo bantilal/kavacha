@@ -19,7 +19,9 @@ from apps.device_enrollment.models import ConsentRecord, DeviceInstallation
 from apps.devices.models import DeviceAssignment
 from apps.employees.models import Employee
 from apps.installation_events.models import Heartbeat, InstallationEvent
+from apps.mdm.models import MdmCommand
 from apps.monitoring.models import ApprovedWorkApp, DataRequest, ForegroundUsage, MonitoringState
+from apps.remote_assist.models import AssistEvent, AssistSession
 from apps.monitoring.services import get_state
 from apps.security.models import SecurityAlert
 
@@ -95,6 +97,7 @@ class Command(BaseCommand):
             approved.append(obj)
 
         self.stdout.write('Seeding employees, assignments, installations and work-scope samples...')
+        demo_installations = {}
         for code, name, email, phone, team, emp_status, ownership in SAMPLE_EMPLOYEES:
             emp, created = Employee.objects.get_or_create(
                 employee_code=code,
@@ -113,6 +116,7 @@ class Command(BaseCommand):
                 },
             )
             fingerprint = hashlib.sha256(f'demo-{code}'.encode()).hexdigest()
+            demo_installations[code] = None
             inst, _ = DeviceInstallation.objects.get_or_create(
                 assignment=assignment, key_fingerprint=fingerprint,
                 defaults={
@@ -123,6 +127,7 @@ class Command(BaseCommand):
                     'last_seen_at': timezone.now() - timedelta(minutes=12) if emp_status == 'ACTIVE' else None,
                 },
             )
+            demo_installations[code] = inst
             ConsentRecord.objects.get_or_create(
                 employee=emp, assignment=assignment, policy_version='1.0',
                 defaults={'scope': SCOPES, 'ip': '127.0.0.1'},
@@ -159,6 +164,57 @@ class Command(BaseCommand):
             if code == 'EMP-1001' and not DataRequest.objects.filter(installation=inst, request_type=DataRequest.RequestType.EXPORT).exists():
                 DataRequest.objects.create(installation=inst, request_type=DataRequest.RequestType.EXPORT,
                                            status=DataRequest.Status.PENDING, reason='Demo export request')
+
+        support_user = User.objects.filter(role='SUPPORT_AGENT').order_by('id').first()
+        self.stdout.write('Seeding demo MDM and remote-assist history...')
+        lock_inst = demo_installations.get('EMP-1003')
+        if lock_inst and not MdmCommand.objects.filter(provider_command_id='mock-demo-lock').exists():
+            command = MdmCommand.objects.create(
+                installation=lock_inst, action=MdmCommand.Action.LOCK,
+                reason='Demo: device reported lost (mock only)', status=MdmCommand.Status.ACCEPTED,
+                provider='mock', provider_command_id='mock-demo-lock',
+                detail='MOCK provider accepted LOCK; no real device action was performed.',
+                requested_by=admin_user,
+            )
+            write_audit_log(actor=admin_user, action='MDM_COMMAND_ISSUED', object_type='MdmCommand', object_id=command.id,
+                            metadata={'seed': True, 'action': 'LOCK', 'provider': 'mock'})
+            InstallationEvent.objects.create(
+                assignment=lock_inst.assignment, event_type=InstallationEvent.EventType.MDM_COMMAND_ISSUED,
+                metadata={'seed': True, 'demo': True, 'command_id': str(command.id), 'provider': 'mock'},
+            )
+
+        stopped_inst = demo_installations.get('EMP-1001')
+        if stopped_inst and not AssistSession.objects.filter(provider_room='mock-room-demo-stopped').exists():
+            ended = timezone.now() - timedelta(hours=2)
+            session = AssistSession.objects.create(
+                installation=stopped_inst, requested_by=support_user, status=AssistSession.Status.STOPPED,
+                requested_mode=AssistSession.Mode.VIEW_ONLY, active_mode=AssistSession.Mode.VIEW_ONLY,
+                reason='Demo: stopped screen-share help session', duration_minutes=15,
+                consent_at=ended - timedelta(minutes=10), consent_version='1.0',
+                started_at=ended - timedelta(minutes=10), expires_at=ended + timedelta(minutes=5),
+                stopped_at=ended, stop_reason='Demo session finished', stopped_by=support_user,
+                provider='mock-signaling', provider_room='mock-room-demo-stopped',
+                provider_detail='MOCK provider: signaling room recorded; no media connection was opened.',
+            )
+            for event_type, metadata in (
+                (AssistEvent.EventType.REQUESTED, {'seed': True, 'mode': 'VIEW_ONLY'}),
+                (AssistEvent.EventType.CONSENTED, {'seed': True, 'mode': 'VIEW_ONLY', 'version': '1.0'}),
+                (AssistEvent.EventType.STARTED, {'seed': True, 'provider': 'mock-signaling', 'recording': False}),
+                (AssistEvent.EventType.STOPPED, {'seed': True, 'by': 'support'}),
+            ):
+                AssistEvent.objects.create(session=session, event_type=event_type, actor=support_user, metadata=metadata)
+
+        pending_inst = demo_installations.get('EMP-1003')
+        if pending_inst and not AssistSession.objects.filter(provider_room='mock-room-demo-pending').exists():
+            session = AssistSession.objects.create(
+                installation=pending_inst, requested_by=support_user, status=AssistSession.Status.REQUESTED,
+                requested_mode=AssistSession.Mode.VIEW_ONLY, reason='Demo: employee needs help with CRM setup',
+                duration_minutes=15, expires_at=timezone.now() + timedelta(minutes=30),
+            )
+            AssistEvent.objects.create(session=session, event_type=AssistEvent.EventType.REQUESTED,
+                                       actor=support_user, metadata={'seed': True, 'mode': 'VIEW_ONLY'})
+            write_audit_log(actor=support_user, action='REMOTE_ASSIST_REQUESTED', object_type='AssistSession',
+                            object_id=session.id, metadata={'seed': True, 'demo': True, 'mode': 'VIEW_ONLY'})
         self.stdout.write(self.style.SUCCESS('Demo seed complete (DEBUG only).'))
 
     def _reset(self, demo_employees):
@@ -171,6 +227,9 @@ class Command(BaseCommand):
         # Append-only models are removed via querysets here. Scope is restricted to
         # demo-owned rows; production data and role accounts are never touched.
         counts = {
+            'assist_events': AssistEvent.objects.filter(session__installation__in=installations).delete()[0],
+            'assist_sessions': AssistSession.objects.filter(installation__in=installations).delete()[0],
+            'mdm_commands': MdmCommand.objects.filter(installation__in=installations).delete()[0],
             'data_requests': DataRequest.objects.filter(installation__in=installations).delete()[0],
             'usage_rows': ForegroundUsage.objects.filter(installation__in=installations).delete()[0],
             'monitoring_states': MonitoringState.objects.filter(installation__in=installations).delete()[0],

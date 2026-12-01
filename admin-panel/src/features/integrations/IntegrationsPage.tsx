@@ -1,8 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../services/api';
-import type { MdmProviderInfo } from '../../types';
+import type { AssistProviderInfo, MdmProviderInfo } from '../../types';
 
 export default function IntegrationsPage() {
+  const assistQ = useQuery({
+    queryKey: ['assist-provider-info'],
+    queryFn: async () => (await api.get<{ provider: AssistProviderInfo }>('/admin/remote-assist/sessions/')).data.provider,
+  });
   const mdmQ = useQuery({
     queryKey: ['mdm-provider-info'],
     queryFn: async () => (await api.get<{ provider: MdmProviderInfo }>('/admin/mdm/devices/')).data.provider,
@@ -14,7 +18,8 @@ export default function IntegrationsPage() {
     { area: 'In-app update signing', mode: 'LOCAL', detail: 'Ed25519 metadata signature is optional; SHA-256 APK check is enforced on device.', needed: 'PEM key path outside repo for signed metadata' },
     { area: 'Push notifications (FCM)', mode: 'MOCK provider', detail: 'Host skips token registration when unconfigured; backend backend=log.', needed: 'Firebase project + service account' },
     { area: 'Private APK storage', mode: 'LOCAL', detail: 'Local signed URLs in development; no S3/R2 call is made.', needed: 'S3/R2 bucket and credentials for production' },
-    { area: 'Remote assist signaling', mode: 'MOCK provider', detail: 'LiveKit stub until Phase 8 credentials are supplied.', needed: 'LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET' },
+    { area: 'Remote assist signaling', mode: assistQ.data?.real_media ? 'REAL' : 'MOCK provider',
+      detail: assistQ.data?.note || 'Loading provider status…', needed: 'LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET' },
     { area: 'Data export / deletion', mode: 'REAL', detail: 'Server-side export JSON and sample deletion; audit history is append-only.', needed: 'Legal approval of retention schedule before pilot' },
   ];
 

@@ -5,13 +5,16 @@ import { flushQueue, queuedCount, reportAppOpened, reportInstallError, type Send
 import { registerPushTokenIfConfigured, type PushStatus } from '../services/push';
 import { useAppUpdate } from '../services/useAppUpdate';
 import { useMonitoring } from '../services/useMonitoring';
+import { useRemoteAssist } from '../services/useRemoteAssist';
 import UpdateDialog from '../components/UpdateDialog';
 import PrivacyPanel from '../components/PrivacyPanel';
+import AssistPanel from '../components/AssistPanel';
 import type { DeviceStatus } from '../types';
 
-type Tab = 'home' | 'privacy' | 'updates' | 'help';
+type Tab = 'home' | 'assist' | 'privacy' | 'updates' | 'help';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'home', label: 'Home' },
+  { key: 'assist', label: 'Assist' },
   { key: 'privacy', label: 'Privacy & Data' },
   { key: 'updates', label: 'Updates' },
   { key: 'help', label: 'Help/About' },
@@ -32,6 +35,7 @@ export default function HomeScreen() {
   const [problemCode, setProblemCode] = useState('INSTALL_BLOCKED');
   const appUpdate = useAppUpdate();
   const monitoring = useMonitoring();
+  const assist = useRemoteAssist();
   const pausedRef = useRef(false);
   pausedRef.current = monitoring.config?.paused === true;
   const [showUpdateDialog, setShowUpdateDialog] = useState(false);
@@ -107,6 +111,12 @@ export default function HomeScreen() {
     <div className="home-content">
       {offline && <div className="banner banner-warn" role="status">Offline: device reports are queued locally and sent when the server is reachable.</div>}
       {err && status && <div className="banner banner-warn" role="alert">Last status refresh failed: {err}</div>}
+      {assist.active && <div className="banner banner-warn" role="status" aria-live="assertive"
+        style={{ position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 2px 8px rgba(0,0,0,.18)' }}>
+        <strong>Remote assist active ({assist.active.active_mode})</strong> · {assist.active.provider} · visible indicator on
+        <button className="btn btn-primary" style={{ marginLeft: 12 }} disabled={assist.busy}
+          onClick={() => void assist.stop()}>Stop</button>
+      </div>}
 
       {tab === 'home' && <div className="card">
         <h2>{status ? `Hello, ${status.employee_first_name || 'employee'}` : 'Kavach Device Status'}</h2>
@@ -130,6 +140,8 @@ export default function HomeScreen() {
         </div>}
         {reportMsg && <p className="muted" style={{ fontSize: 12 }}>{reportMsg}</p>}
       </div>}
+
+      {tab === 'assist' && <AssistPanel assist={assist} />}
 
       {tab === 'privacy' && <PrivacyPanel
         status={status}

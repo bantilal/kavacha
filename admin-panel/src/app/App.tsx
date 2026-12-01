@@ -17,6 +17,7 @@ import MonitoringPage from '../features/monitoring/MonitoringPage';
 import PrivacyPage from '../features/monitoring/PrivacyPage';
 import MdmPage from '../features/mdm/MdmPage';
 import IntegrationsPage from '../features/integrations/IntegrationsPage';
+import AssistPage from '../features/remote-assist/AssistPage';
 import PlaceholderPage from '../components/ui/PlaceholderPage';
 
 const qc = new QueryClient();
@@ -44,7 +45,7 @@ export function App() {
                 <Route path="/mdm" element={<MdmPage />} />
                 <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/retention" element={<PrivacyPage />} />
-                <Route path="/remote-assist" element={<PlaceholderPage title="Remote Assist" phase="Phase 8" />} />
+                <Route path="/remote-assist" element={<AssistPage />} />
                 <Route path="/roles" element={<PlaceholderPage title="Roles" phase="Phase 1+" />} />
                 <Route path="/policies" element={<PlaceholderPage title="Policies" phase="Phase 5+" />} />
                 <Route path="/integrations" element={<IntegrationsPage />} />

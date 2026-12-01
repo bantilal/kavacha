@@ -35,6 +35,14 @@ class InstallationEvent(models.Model):
         # Phase 7 (MDM commands; BYOD devices never receive full-device actions)
         MDM_COMMAND_ISSUED = 'MDM_COMMAND_ISSUED', 'MDM command issued'
         MDM_COMMAND_FAILED = 'MDM_COMMAND_FAILED', 'MDM command failed'
+        # Phase 8 (remote assist; every session needs fresh employee consent)
+        REMOTE_ASSIST_REQUESTED = 'REMOTE_ASSIST_REQUESTED', 'Remote assist requested'
+        REMOTE_ASSIST_CONSENTED = 'REMOTE_ASSIST_CONSENTED', 'Remote assist consented'
+        REMOTE_ASSIST_STARTED = 'REMOTE_ASSIST_STARTED', 'Remote assist started'
+        REMOTE_ASSIST_STOPPED = 'REMOTE_ASSIST_STOPPED', 'Remote assist stopped'
+        REMOTE_ASSIST_DECLINED = 'REMOTE_ASSIST_DECLINED', 'Remote assist declined'
+        REMOTE_ASSIST_EXPIRED = 'REMOTE_ASSIST_EXPIRED', 'Remote assist expired'
+        REMOTE_ASSIST_FAILED = 'REMOTE_ASSIST_FAILED', 'Remote assist failed'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     assignment = models.ForeignKey(DeviceAssignment, on_delete=models.PROTECT, related_name='installation_events')

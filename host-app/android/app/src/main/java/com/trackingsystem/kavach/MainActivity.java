@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(EnrollmentPlugin.class);
         registerPlugin(AppUpdatePlugin.class);
         registerPlugin(MonitoringPlugin.class);
+        registerPlugin(RemoteAssistPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
