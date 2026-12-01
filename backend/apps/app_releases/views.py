@@ -114,6 +114,34 @@ class AppReleaseViewSet(viewsets.ReadOnlyModelViewSet):
             write_audit_log(actor=request.user, action='RELEASE_ROLLED_BACK', object_type='AppRelease', object_id=rel.id, metadata={'version_code':rel.version_code,'channel':rel.channel}, ip=ip(request))
         return Response(AppReleaseSerializer(rel).data)
 
+    @action(detail=True, methods=['post'])
+    def update_policy(self, request, pk=None):
+        """Audited mandatory/minimum-version toggle for a release (Phase 6)."""
+        if not IsAdminRole().has_permission(request, self):
+            return Response({'detail': 'Forbidden.'}, status=status.HTTP_403_FORBIDDEN)
+        rel = self.get_object()
+        mandatory = request.data.get('is_mandatory', rel.is_mandatory)
+        if not isinstance(mandatory, bool):
+            return Response({'detail': 'is_mandatory must be a boolean.'}, status=status.HTTP_400_BAD_REQUEST)
+        minimum = request.data.get('minimum_supported_version', rel.minimum_supported_version)
+        if minimum not in (None, ''):
+            try:
+                minimum = int(minimum)
+                if minimum < 0:
+                    raise ValueError
+            except (TypeError, ValueError):
+                return Response({'detail': 'minimum_supported_version must be a non-negative integer.'}, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            minimum = None
+        with transaction.atomic():
+            rel.is_mandatory = mandatory
+            rel.minimum_supported_version = minimum
+            rel.save(update_fields=['is_mandatory', 'minimum_supported_version', 'updated_at'])
+            write_audit_log(actor=request.user, action='RELEASE_UPDATE_POLICY_CHANGED', object_type='AppRelease',
+                            object_id=rel.id, metadata={'version_code': rel.version_code, 'is_mandatory': mandatory,
+                                                        'minimum_supported_version': minimum}, ip=ip(request))
+        return Response(AppReleaseSerializer(rel).data)
+
 
 @never_cache
 @require_GET

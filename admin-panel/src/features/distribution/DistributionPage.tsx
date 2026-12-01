@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { CheckCircle2, Clock3, XCircle, Minus } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../services/api';
-import type { DistributionRow } from '../../types';
+import type { DistributionRow, UpdateStatusRow } from '../../types';
 
 type Filter = 'all' | 'in_progress' | 'failed' | 'update_due';
 
@@ -19,6 +19,12 @@ function Cell({ state }: { state: 'yes' | 'pending' | 'failed' | 'no' }) {
 export default function DistributionPage() {
   const [filter, setFilter] = useState<Filter>('all');
   const q = useQuery({ queryKey: ['distribution'], queryFn: async () => (await api.get<{ results: DistributionRow[] }>('/admin/distribution/')).data });
+  const updatesQ = useQuery({ queryKey: ['update-status'], queryFn: async () => (await api.get<{ results: UpdateStatusRow[] }>('/admin/updates/status/')).data });
+  const updatesByAssignment = useMemo(() => {
+    const map = new Map<string, UpdateStatusRow>();
+    (updatesQ.data?.results || []).forEach(row => map.set(row.assignment_id, row));
+    return map;
+  }, [updatesQ.data]);
   const all = useMemo(() => q.data?.results || [], [q.data]);
   const rows = useMemo(() => all.filter(r => {
     if (filter === 'in_progress') return ['INVITED', 'LINK_OPENED', 'DOWNLOADED', 'INSTALLED_PENDING_LAUNCH', 'ADMIN_APPROVAL_PENDING'].includes(r.stage) || r.is_offline;
@@ -29,9 +35,12 @@ export default function DistributionPage() {
 
   const kpi = (label: string, v: number) => <div className="card" style={{ padding: 16 }}><div className="muted" style={{ fontSize: 12 }}>{label}</div><div style={{ fontSize: 24, fontWeight: 700 }}>{v}</div></div>;
   const exportCsv = () => {
-    const cols = ['employee_code', 'employee', 'device_label', 'stage', 'badge', 'invited', 'link_opened', 'downloaded', 'installed', 'awaiting_approval', 'active', 'is_offline', 'last_heartbeat_at'];
+    const cols = ['employee_code', 'employee', 'device_label', 'stage', 'badge', 'invited', 'link_opened', 'downloaded', 'installed', 'awaiting_approval', 'active', 'is_offline', 'last_heartbeat_at', 'update_status'];
     const escape = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const csv = [cols.join(','), ...rows.map(r => cols.map(c => escape((r as unknown as Record<string, unknown>)[c])).join(','))].join('\n');
+    const csv = [cols.join(','), ...rows.map(r => {
+      const enriched = { ...r, update_status: updatesByAssignment.get(r.assignment_id)?.update_status || 'Unknown' };
+      return cols.map(c => escape((enriched as unknown as Record<string, unknown>)[c])).join(',');
+    })].join('\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url; a.download = 'distribution.csv'; a.click();
@@ -63,7 +72,7 @@ export default function DistributionPage() {
       {q.isLoading && <div style={{ padding: 24 }}>Loading...</div>}
       {q.error && <div style={{ padding: 24, color: 'var(--danger)' }}>Failed to load distribution. Please refresh.</div>}
       {q.data && <table className="table"><thead><tr>
-        <th>Employee</th><th>Device</th><th>Invited</th><th>Link opened</th><th>Downloaded</th><th>Installed</th><th>Awaiting approval</th><th>Active</th><th>Last heartbeat</th><th>Stage</th>
+        <th>Employee</th><th>Device</th><th>Invited</th><th>Link opened</th><th>Downloaded</th><th>Installed</th><th>Awaiting approval</th><th>Active</th><th>Last heartbeat</th><th>Update</th><th>Stage</th>
       </tr></thead><tbody>
         {rows.map(r => <tr key={r.assignment_id}>
           <td>{r.employee}<div className="muted" style={{ fontSize: 12 }}>{r.employee_code}</div></td>
@@ -75,6 +84,7 @@ export default function DistributionPage() {
           <td><Cell state={r.awaiting_approval ? 'pending' : r.active ? 'yes' : 'no'} /></td>
           <td><Cell state={r.active ? (r.is_offline ? 'failed' : 'yes') : 'no'} /></td>
           <td className={r.last_heartbeat_at ? '' : 'muted'}>{heartbeatLabel(r.last_heartbeat_at)}</td>
+          <td>{updatesQ.isLoading ? <span className="muted">Loading…</span> : updatesQ.error ? <span style={{ color: 'var(--danger)' }}>Unavailable</span> : <span className={`badge ${updatesByAssignment.get(r.assignment_id)?.update_status === 'Failed' ? 'badge-suspended' : updatesByAssignment.get(r.assignment_id)?.update_status === 'Installed' ? 'badge-active' : 'badge-pending'}`}>{updatesByAssignment.get(r.assignment_id)?.update_status || 'Unknown'}</span>}</td>
           <td><span className="badge badge-pending">{r.badge}</span></td>
         </tr>)}
       </tbody></table>}
