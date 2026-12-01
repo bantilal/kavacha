@@ -23,9 +23,11 @@ urlpatterns = [
     path('api/v1/admin/', include('apps.app_releases.admin_update_urls')),
     path('api/v1/admin/', include('apps.monitoring.admin_urls')),
     path('api/v1/admin/', include('apps.mdm.admin_urls')),
+    path('api/v1/admin/', include('apps.remote_assist.admin_urls')),
     path('api/v1/enrollment/', include('apps.device_enrollment.public_urls')),
     path('api/v1/devices/', include('apps.device_enrollment.device_urls')),
     path('api/v1/devices/', include('apps.monitoring.device_urls')),
+    path('api/v1/devices/', include('apps.remote_assist.device_urls')),
     path('api/v1/', include('apps.app_releases.update_urls')),
     path('api/v1/', include('apps.app_releases.urls')),
 ]

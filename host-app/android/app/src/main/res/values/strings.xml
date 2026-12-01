@@ -4,4 +4,5 @@
     <string name="title_activity_main">Kavach Host</string>
     <string name="package_name">com.trackingsystem.kavach</string>
     <string name="custom_url_scheme">com.trackingsystem.kavach</string>
+    <string name="assist_accessibility_description">Kavach Assist confirms that you explicitly enabled accessibility access for a remote-control support session. The service does not read or send screen content, text or keystrokes.</string>
 </resources>

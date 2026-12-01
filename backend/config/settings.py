@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     'apps.installation_events',
     'apps.monitoring',
     'apps.mdm',
+    'apps.remote_assist',
     'apps.security',
     'apps.audit_logs',
 ]
@@ -185,3 +186,8 @@ WORK_USAGE_MAX_DAYS_OLD = int(os.getenv('WORK_USAGE_MAX_DAYS_OLD', '30'))
 # a real Google Cloud enterprise/vendor is chosen and credentials are supplied.
 MDM_PROVIDER = os.getenv('MDM_PROVIDER', 'mock')
 MDM_MOCK_FAIL_COMMANDS = os.getenv('MDM_MOCK_FAIL_COMMANDS', 'False').lower() in ('1', 'true', 'yes')
+
+# Phase 8 - remote assist. Signaling stays behind a provider; no media/recording path exists.
+REMOTE_ASSIST_PROVIDER = os.getenv('REMOTE_ASSIST_PROVIDER', 'mock')
+REMOTE_ASSIST_MAX_MINUTES = min(max(int(os.getenv('REMOTE_ASSIST_MAX_MINUTES', '15')), 1), 60)
+REMOTE_ASSIST_CONSENT_VERSION = os.getenv('REMOTE_ASSIST_CONSENT_VERSION', '1.0')

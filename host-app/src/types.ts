@@ -42,6 +42,38 @@ export interface PrivacyRequest {
   resolved_at: string | null;
 }
 
+export interface AssistProviderInfo {
+  name: string;
+  label: string;
+  real_media: boolean;
+  recording: boolean;
+  credentials_configured?: boolean;
+  note: string;
+}
+
+export interface PendingAssistSession {
+  id: string;
+  requested_mode: 'VIEW_ONLY' | 'CONTROL';
+  reason: string;
+  duration_minutes: number;
+  expires_at: string;
+  requested_by: string;
+  consent_version: string;
+  recording_enabled: false;
+  note: string;
+}
+
+export interface ActiveAssistSession {
+  id: string;
+  active_mode: 'VIEW_ONLY' | 'CONTROL';
+  started_at: string | null;
+  expires_at: string | null;
+  provider: string;
+  provider_room: string;
+  recording_enabled: false;
+  note: string;
+}
+
 export interface AppUpdateInfo {
   update_available: boolean;
   latest_version: string | null;
