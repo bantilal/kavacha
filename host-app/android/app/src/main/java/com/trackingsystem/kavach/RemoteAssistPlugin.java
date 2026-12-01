@@ -124,7 +124,7 @@ public class RemoteAssistPlugin extends Plugin {
                 if (expected.equalsIgnoreCase(part.trim())) return true;
             }
             return false;
-        } catch (Settings.SettingNotFoundException | RuntimeException ex) {
+        } catch (RuntimeException ex) {
             return false;
         }
     }
