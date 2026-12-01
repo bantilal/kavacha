@@ -15,6 +15,8 @@ DEBUG = os.getenv('DJANGO_DEBUG', 'True').lower() in ('1', 'true', 'yes')
 ALLOWED_HOSTS = [h.strip() for h in os.getenv('DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost,10.0.2.2').split(',') if h.strip()]
 
 INSTALLED_APPS = [
+    # Must be first: Channels/Daphne replaces the dev WSGI runserver with an ASGI server.
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',

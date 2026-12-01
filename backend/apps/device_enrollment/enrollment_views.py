@@ -8,7 +8,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.throttling import AnonRateThrottle
 from apps.devices.models import DeviceAssignment
-from apps.installation_events.models import InstallationEvent
+from apps.app_releases.models import AppRelease
+from apps.installation_events.models import Heartbeat, InstallationEvent
 from apps.audit_logs.utils import write_audit_log
 from apps.security.models import SecurityAlert
 from .models import EnrollmentInvitation, DeviceInstallation, ConsentRecord
@@ -172,8 +173,37 @@ class IsDeviceAuthenticated(BasePermission):
 @permission_classes([IsDeviceAuthenticated])
 def device_status(request):
     inst = request.user.installation
+    assignment = inst.assignment
     inst.last_seen_at = timezone.now(); inst.save(update_fields=['last_seen_at','updated_at'])
-    return Response({'assignment_status': inst.assignment.status, 'installation_active': inst.is_active, 'is_verified': inst.is_verified})
+    heartbeat = Heartbeat.objects.filter(assignment=assignment).order_by('-recorded_at').first()
+    installed_release = None
+    if inst.installed_version_code:
+        installed_release = AppRelease.objects.filter(
+            channel=assignment.release_channel, version_code=inst.installed_version_code
+        ).order_by('-created_at').first()
+    latest_release = AppRelease.objects.filter(
+        status=AppRelease.Status.PUBLISHED, channel=assignment.release_channel,
+        platform=AppRelease.Platform.ANDROID,
+        package_name=getattr(settings, 'APP_PACKAGE_ID', 'com.trackingsystem.kavach'),
+    ).order_by('-version_code').first()
+    update_available = bool(latest_release and inst.installed_version_code
+                            and latest_release.version_code > inst.installed_version_code)
+    first = assignment.employee.full_name.strip().split(' ')[0]
+    # Non-sensitive, device-authenticated fields only. No personal files/apps/contacts.
+    return Response({
+        'assignment_status': assignment.status,
+        'installation_active': inst.is_active,
+        'is_verified': inst.is_verified,
+        'is_offline': assignment.is_offline,
+        'employee_first_name': first,
+        'organization': 'Kavach',
+        'installed_version_code': inst.installed_version_code,
+        'installed_version_name': installed_release.version_name if installed_release else '',
+        'latest_version_name': latest_release.version_name if latest_release else '',
+        'device_model': heartbeat.device_model if heartbeat else '',
+        'last_sync_at': heartbeat.recorded_at if heartbeat else inst.last_seen_at,
+        'update_available': update_available,
+    })
 
 
 @api_view(['POST'])

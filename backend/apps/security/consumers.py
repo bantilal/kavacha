@@ -32,22 +32,33 @@ class AdminNotificationsConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
         query = parse_qs(self.scope.get('query_string', b'').decode())
         token = (query.get('token') or [None])[0]
-        self.user = await _authenticate(token)
-        if self.user is None:
-            if token:
+        if token:
+            self.user = await _authenticate(token)
+            if self.user is None:
                 await self.close(code=4401)  # explicit bad token: reject immediately
                 return
-            # Allow first-message auth when a client cannot put the JWT in the URL.
+        elif 'first' in query.get('auth', []):
+            # Explicit opt-in for first-message auth keeps the JWT out of the URL
+            # (and out of dev-server access logs). Still unauthenticated until the frame arrives.
+            self.user = None
             await self.accept()
             await self.send_json({'type': 'auth_required'})
+            return
+        else:
+            # Missing credentials are rejected; there is no anonymous socket.
+            await self.close(code=4401)
             return
         await self.channel_layer.group_add(GROUP, self.channel_name)
         await self.accept()
         await self.send_json({'type': 'connected'})
 
     async def receive_json(self, content, **kwargs):
+        # First-message auth: {"type": "auth", "token": "..."} keeps the JWT out of
+        # the URL (and therefore out of dev-server access logs). The token is never logged.
         if getattr(self, 'user', None) is None:
-            token = content.get('token') if isinstance(content, dict) else None
+            token = None
+            if isinstance(content, dict) and content.get('type') == 'auth':
+                token = content.get('token')
             self.user = await _authenticate(token)
             if self.user is None:
                 await self.send_json({'type': 'auth_failed'})

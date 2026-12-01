@@ -6,6 +6,9 @@ import type { DistributionRow } from '../../types';
 
 type Filter = 'all' | 'in_progress' | 'failed' | 'update_due';
 
+/** Devices without a heartbeat show "Never"; no invalid Date parse in the console. */
+const heartbeatLabel = (value?: string | null): string => value ? new Date(value).toLocaleString() : 'Never';
+
 function Cell({ state }: { state: 'yes' | 'pending' | 'failed' | 'no' }) {
   if (state === 'yes') return <span title="Confirmed" style={{ color: '#16a34a' }}><CheckCircle2 size={18} /></span>;
   if (state === 'pending') return <span title="Pending" style={{ color: '#f59e0b' }}><Clock3 size={18} /></span>;
@@ -44,6 +47,9 @@ export default function DistributionPage() {
       {kpi('Downloaded', all.filter(r => r.downloaded).length)}
       {kpi('Active', all.filter(r => r.active).length)}
     </div>
+    {all.some(r => !r.last_heartbeat_at) && <div className="muted" style={{ fontSize: 12, marginBottom: 12 }}>
+      {all.filter(r => !r.last_heartbeat_at).length} assignment(s) have no heartbeat yet; shown as "Never" below.
+    </div>}
     <div className="card">
       <div className="row" style={{ padding: 16, gap: 8 }}>
         <select className="select" value={filter} onChange={e => setFilter(e.target.value as Filter)}>
@@ -57,7 +63,7 @@ export default function DistributionPage() {
       {q.isLoading && <div style={{ padding: 24 }}>Loading...</div>}
       {q.error && <div style={{ padding: 24, color: 'var(--danger)' }}>Failed to load distribution. Please refresh.</div>}
       {q.data && <table className="table"><thead><tr>
-        <th>Employee</th><th>Device</th><th>Invited</th><th>Link opened</th><th>Downloaded</th><th>Installed</th><th>Awaiting approval</th><th>Active</th><th>Stage</th>
+        <th>Employee</th><th>Device</th><th>Invited</th><th>Link opened</th><th>Downloaded</th><th>Installed</th><th>Awaiting approval</th><th>Active</th><th>Last heartbeat</th><th>Stage</th>
       </tr></thead><tbody>
         {rows.map(r => <tr key={r.assignment_id}>
           <td>{r.employee}<div className="muted" style={{ fontSize: 12 }}>{r.employee_code}</div></td>
@@ -68,6 +74,7 @@ export default function DistributionPage() {
           <td><Cell state={r.verification_failed ? 'failed' : r.installed || r.first_launch ? 'yes' : r.downloaded ? 'pending' : 'no'} /></td>
           <td><Cell state={r.awaiting_approval ? 'pending' : r.active ? 'yes' : 'no'} /></td>
           <td><Cell state={r.active ? (r.is_offline ? 'failed' : 'yes') : 'no'} /></td>
+          <td className={r.last_heartbeat_at ? '' : 'muted'}>{heartbeatLabel(r.last_heartbeat_at)}</td>
           <td><span className="badge badge-pending">{r.badge}</span></td>
         </tr>)}
       </tbody></table>}

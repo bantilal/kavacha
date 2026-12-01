@@ -39,6 +39,9 @@ The host app skips this endpoint when no FCM config is present; the `fcm` push b
 
 ## Admin read endpoints
 
+### `GET /api/v1/devices/status/`
+Device-authenticated status for the Home shell. Non-sensitive fields only: `assignment_status`, `installation_active`, `is_verified`, `is_offline`, `employee_first_name`, `organization`, `installed_version_code/name`, `latest_version_name`, `device_model`, `last_sync_at`, `update_available`. No email, phone, files, contacts or location. `last_sync_at` is a server timestamp; the response never grants device trust (`VERIFIED`/`ACTIVE` remain server/admin-only).
+
 ### `GET /api/v1/admin/distribution/`
 A8 stage matrix. Each row includes `stage`, `badge`, `invited`, `link_opened`, `downloaded`, `installed`, `first_launch`, `awaiting_approval`, `active`, `is_offline`, `update_available`, `verification_failed`, `revoked`, `last_heartbeat_at`, `installed_version_code`, `device_model`. A download alone yields `DOWNLOADED`, never `ACTIVE`.
 
@@ -53,10 +56,10 @@ Polling fallback for live notifications: up to 20 unresolved alerts. Response: `
 
 ## Live notifications
 
-`WS /ws/admin/notifications/?token=<admin JWT>`
-- Valid admin JWT (`SUPER_ADMIN`/`ORG_ADMIN`) is accepted and receives `{"type":"connected"}`.
-- Explicit invalid token is rejected before accept (close code `4401`).
-- A client that cannot put the JWT in the URL may send `{"type":"auth","token":"..."}` as the first frame; invalid credentials receive `auth_failed` and close `4401`.
+Preferred: `WS /ws/admin/notifications/?auth=first`, then first frame `{"type":"auth","token":"<admin JWT>"}`. The admin panel uses this flow so the JWT never appears in the URL or dev-server access log.
+- The socket connects but stays unauthenticated until the first frame: `{"type":"auth_required"}`, then `{"type":"connected"}` on success; invalid credentials receive `{"type":"auth_failed"}` and close `4401`.
+- Missing credentials (no `auth=first` and no `token`) are rejected before accept (close `4401`). Legacy `?token=<admin JWT>` still works for old clients but dev access logs will show the query string; production must use first-message auth or a header, never a query token.
+- Valid admin JWT (`SUPER_ADMIN`/`ORG_ADMIN`) only; `daphne` (first in `INSTALLED_APPS`) makes the route work under `manage.py runserver`.
 - New alerts arrive as `{"type":"alert","alert":{"id","alert_type","severity","details","created_at"}}`.
 - Dev uses an in-memory Channels layer (single process). If the socket drops, the admin panel polls `/api/v1/admin/security/recent-alerts/` every 15 s with exponential-backoff reconnect. Redis/Celery is the production/Docker phase.
 

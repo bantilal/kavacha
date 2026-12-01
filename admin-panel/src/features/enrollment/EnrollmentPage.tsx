@@ -19,6 +19,13 @@ const regenDisabledReason = (status: string): string => {
   return '';
 };
 
+const invitationNote = (i: EnrollmentInvitation): string => {
+  if (i.status === 'USED') return `Redeemed${i.redeemed_at ? ` ${new Date(i.redeemed_at).toLocaleString()}` : ''}. Regeneration is not allowed; create a new invitation instead.`;
+  if (i.status === 'REVOKED') return `Revoked${i.revoked_at ? ` ${new Date(i.revoked_at).toLocaleString()}` : ''}. Regeneration is not allowed; create a new invitation instead.`;
+  if (i.status === 'EXPIRED') return 'Expired. Regeneration resets the expiry to 72 hours.';
+  return '';
+};
+
 export default function EnrollmentPage() {
   const qc = useQueryClient();
   const [assignmentId, setAssignmentId] = useState('');
@@ -47,7 +54,7 @@ export default function EnrollmentPage() {
     <div className="card" style={{padding:16, marginBottom:16}}>
       <div className="row" style={{flexWrap:'wrap'}}>
         <select className="select" style={{maxWidth:360}} value={assignmentId} onChange={e=>setAssignmentId(e.target.value)}>
-          <option value="">Select assignment...</option>
+          <option value="">{asgQ.isLoading ? 'Loading assignments...' : asgQ.error ? 'Could not load assignments' : asgQ.data?.results?.length ? 'Select assignment...' : 'No assignments available'}</option>
           {asgQ.data?.results?.map((a)=> <option key={a.id} value={a.id}>{a.employee_name} ({a.employee_code}) - {a.device_label}</option>)}
         </select>
         <select className="select" style={{maxWidth:140}} value={expiry} onChange={e=>setExpiry(e.target.value)}><option value="24">24h</option><option value="72">72h</option><option value="168">7d</option></select>
@@ -58,7 +65,7 @@ export default function EnrollmentPage() {
       {invQ.isLoading && <div style={{padding:24}}>Loading...</div>}
       {invQ.error && <div style={{padding:24,color:'var(--danger)'}}>Failed to load invitations.</div>}
       {invQ.data && <table className="table"><thead><tr><th>Employee</th><th>Token tail</th><th>Expires</th><th>Status</th><th>Opened</th><th>Downloads</th><th>Actions</th></tr></thead><tbody>
-        {invQ.data.results.map(i => <tr key={i.id}><td>{i.employee_name}<div className="muted" style={{fontSize:12}}>{i.employee_code}</div></td><td><code>{i.token_tail||'-'}</code></td><td>{new Date(i.expires_at).toLocaleString()}</td><td><span className={`badge badge-${i.status.toLowerCase()==='active'?'pending':i.status.toLowerCase()==='used'?'active':'suspended'}`}>{i.status}</span></td><td>{i.link_opened_at?new Date(i.link_opened_at).toLocaleString():'-'}</td><td>{i.download_count}</td><td className="row"><span title={regenDisabledReason(i.status) || undefined}><button className="btn" disabled={!!regenDisabledReason(i.status) || regenM.isPending} onClick={()=>{ setActionError(''); regenM.mutate(i.id); }}>Regenerate</button></span><button className="btn btn-danger" disabled={revokeM.isPending} onClick={()=>{ setActionError(''); revokeM.mutate(i.id); }}>Revoke</button></td></tr>)}
+        {invQ.data.results.map(i => <tr key={i.id}><td>{i.employee_name}<div className="muted" style={{fontSize:12}}>{i.employee_code}</div>{invitationNote(i) && <div className="muted" style={{fontSize:12,marginTop:4}}>{invitationNote(i)}</div>}</td><td><code>{i.token_tail||'-'}</code></td><td>{new Date(i.expires_at).toLocaleString()}</td><td><span className={`badge badge-${i.status.toLowerCase()==='active'?'pending':i.status.toLowerCase()==='used'?'active':'suspended'}`}>{i.status}</span></td><td>{i.link_opened_at?new Date(i.link_opened_at).toLocaleString():'-'}</td><td>{i.download_count}</td><td className="row"><span title={regenDisabledReason(i.status) || undefined}><button className="btn" disabled={!!regenDisabledReason(i.status) || regenM.isPending} onClick={()=>{ setActionError(''); regenM.mutate(i.id); }}>Regenerate</button></span><button className="btn btn-danger" disabled={revokeM.isPending} onClick={()=>{ setActionError(''); revokeM.mutate(i.id); }}>Revoke</button></td></tr>)}
       </tbody></table>}
       {invQ.data && invQ.data.results.length===0 && <div style={{padding:24}} className="muted">No invitations yet.</div>}
     </div>

@@ -1,7 +1,18 @@
 import { useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
-import type { Employee, Paginated, DeviceAssignment, TimelineResponse } from '../../types';
+import type { Employee, Paginated, DeviceAssignment, TimelineEvent, TimelineResponse } from '../../types';
+
+const FAILURE_EVENTS = new Set(['VERIFICATION_FAILED', 'ENROLLMENT_REJECTED', 'OTP_FAILED', 'INSTALL_ERROR']);
+
+/** Show the reason already recorded in the event metadata; never invent one. */
+function eventLabel(ev: TimelineEvent): string {
+  const meta = ev.metadata || {};
+  const reason = typeof meta.reason === 'string' ? meta.reason.trim() : '';
+  if (FAILURE_EVENTS.has(ev.event_type)) return reason ? `Enrollment failed: ${reason}` : `${ev.event_type} (no reason reported)`;
+  if (ev.event_type === 'OTP_SENT') return meta.dev_mode ? 'OTP generated (dev display)' : 'OTP sent by email';
+  return ev.event_type;
+}
 
 export default function EmployeeDetailPage() {
   const { id } = useParams();
@@ -57,9 +68,8 @@ export default function EmployeeDetailPage() {
       {timelineQ.data?.events?.length===0 && <div className="muted">No events yet.</div>}
       {timelineQ.data?.events?.map(ev => {
         const meta = (ev.metadata || {}) as Record<string, unknown>;
-        const label = ev.event_type==='OTP_SENT' ? (meta.dev_mode ? 'OTP generated (dev display)' : 'OTP sent by email') : ev.event_type;
         return <div key={ev.id} style={{padding:'8px 0',borderBottom:'1px solid var(--line)',fontSize:13}}>
-          <strong>{label}</strong> {Boolean(meta.dev_mode) && <span className="badge" style={{background:'#f59e0b',color:'#111',marginLeft:6}}>dev mode</span>} <span className="muted">{new Date(ev.created_at).toLocaleString()}</span>
+          <strong>{eventLabel(ev)}</strong> {Boolean(meta.dev_mode) && <span className="badge" style={{background:'#f59e0b',color:'#111',marginLeft:6}}>dev mode</span>} <span className="muted">{new Date(ev.created_at).toLocaleString()}</span>
         </div>;
       })}
     </div>
