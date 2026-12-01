@@ -155,8 +155,16 @@ def enrollment_consent(request):
     inst = DeviceInstallation.objects.filter(id=installation_id, assignment=inv.assignment).first()
     if not inst:
         return Response(GENERIC, status=404)
-    ConsentRecord.objects.create(employee=inv.assignment.employee, assignment=inv.assignment, policy_version=str(policy_version), scope=scope if isinstance(scope,list) else [], ip=ip_of(request))
-    InstallationEvent.objects.create(assignment=inv.assignment, event_type=InstallationEvent.EventType.CONSENT_ACCEPTED, metadata={'installation_id':str(inst.id),'policy_version':str(policy_version)})
+    # Phase 5: consent is narrow and explicit. Extra or unknown scopes are refused
+    # instead of silently granting wider access.
+    from apps.monitoring.services import required_consent_scopes
+    allowed = required_consent_scopes()
+    if not isinstance(scope, list) or not all(isinstance(s, str) for s in scope):
+        return Response({'detail': 'scope must be a list of strings.'}, status=400)
+    if not allowed.issubset(set(scope)) or not set(scope).issubset(allowed):
+        return Response({'detail': f'Consent must contain exactly: {", ".join(sorted(allowed))}.'}, status=400)
+    ConsentRecord.objects.create(employee=inv.assignment.employee, assignment=inv.assignment, policy_version=str(policy_version)[:50], scope=scope, ip=ip_of(request))
+    InstallationEvent.objects.create(assignment=inv.assignment, event_type=InstallationEvent.EventType.CONSENT_ACCEPTED, metadata={'installation_id':str(inst.id),'policy_version':str(policy_version)[:50]})
     return Response({'status':'CONSENT_RECORDED'})
 
 

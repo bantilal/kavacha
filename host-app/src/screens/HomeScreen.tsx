@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { APP_BUILD_TIME, APP_VERSION, api, describeApiError, getToken } from '../api';
 import { startHeartbeatWorker } from '../services/heartbeatWorker';
 import { flushQueue, queuedCount, reportAppOpened, reportInstallError, type SendResult } from '../services/reporting';
 import { registerPushTokenIfConfigured, type PushStatus } from '../services/push';
 import { useAppUpdate } from '../services/useAppUpdate';
+import { useMonitoring } from '../services/useMonitoring';
 import UpdateDialog from '../components/UpdateDialog';
+import PrivacyPanel from '../components/PrivacyPanel';
 import type { DeviceStatus } from '../types';
 
 type Tab = 'home' | 'privacy' | 'updates' | 'help';
@@ -29,6 +31,9 @@ export default function HomeScreen() {
   const [syncing, setSyncing] = useState(false);
   const [problemCode, setProblemCode] = useState('INSTALL_BLOCKED');
   const appUpdate = useAppUpdate();
+  const monitoring = useMonitoring();
+  const pausedRef = useRef(false);
+  pausedRef.current = monitoring.config?.paused === true;
   const [showUpdateDialog, setShowUpdateDialog] = useState(false);
   const [dismissedUpdateCode, setDismissedUpdateCode] = useState<number | null>(null);
 
@@ -52,7 +57,7 @@ export default function HomeScreen() {
 
   useEffect(() => {
     let alive = true;
-    const stop = startHeartbeatWorker();
+    const stop = startHeartbeatWorker(() => pausedRef.current);
     void (async () => {
       await loadStatus();
       try {
@@ -126,20 +131,22 @@ export default function HomeScreen() {
         {reportMsg && <p className="muted" style={{ fontSize: 12 }}>{reportMsg}</p>}
       </div>}
 
-      {tab === 'privacy' && <div className="card">
-        <h2>Privacy & Data</h2>
-        <p className="muted">Kavach collects only work-scope diagnostics reported by this device. It never hides camera, microphone or screen capture, and never bypasses Android permissions.</p>
-        {stateNotice}
-        {status && <h3 style={{ marginTop: 12 }}>Device-reported diagnostics</h3>}
-        {status && <ul className="data-list">
-          <li>Device model: {status.device_model || 'Not reported yet'}</li>
-          <li>Last device report: {formatTime(status.last_sync_at)}</li>
-          <li>Installed app version: {status.installed_version_name || String(status.installed_version_code ?? 'Not reported yet')}</li>
-          <li>Offline queue on this device: {queue} item(s)</li>
-        </ul>}
-        {status && !status.device_model && !status.last_sync_at && <p className="muted">No device-reported diagnostics yet. They appear after the first heartbeat.</p>}
-        <p className="muted" style={{ fontSize: 12 }}>Personal files, apps, contacts and locations are not collected by this host app.</p>
-      </div>}
+      {tab === 'privacy' && <PrivacyPanel
+        status={status}
+        queue={queue}
+        config={monitoring.config}
+        requests={monitoring.requests}
+        loading={monitoring.loading}
+        error={monitoring.error}
+        busy={monitoring.busy}
+        message={monitoring.message}
+        onRefresh={() => void monitoring.refresh()}
+        onPause={(paused, durationMinutes, reason) => void monitoring.setPaused(paused, durationMinutes, reason)}
+        onRequest={(requestType, requestReason) => void monitoring.createRequest(requestType, requestReason)}
+        onSyncUsage={monitoring.syncWorkUsage}
+        onOpenUsageSettings={() => void monitoring.openUsageSettings()}
+        onMessage={monitoring.setMessage}
+      />}
 
       {tab === 'updates' && <div className="card">
         <h2>Updates</h2>

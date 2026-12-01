@@ -27,6 +27,11 @@ class InstallationEvent(models.Model):
         INSTALL_ERROR = 'INSTALL_ERROR', 'Install error'
         UPDATE_INSTALLED = 'UPDATE_INSTALLED', 'Update installed'
         APP_OPENED = 'APP_OPENED', 'App opened'
+        # Phase 5 (work-scope monitoring and privacy requests)
+        MONITORING_PAUSED = 'MONITORING_PAUSED', 'Monitoring paused by employee'
+        MONITORING_RESUMED = 'MONITORING_RESUMED', 'Monitoring resumed by employee'
+        WORK_USAGE_SYNCED = 'WORK_USAGE_SYNCED', 'Approved work-app usage synced'
+        PRIVACY_REQUEST_CREATED = 'PRIVACY_REQUEST_CREATED', 'Privacy request created'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     assignment = models.ForeignKey(DeviceAssignment, on_delete=models.PROTECT, related_name='installation_events')

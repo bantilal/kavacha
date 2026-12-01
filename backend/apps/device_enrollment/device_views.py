@@ -145,6 +145,15 @@ class DeviceHeartbeatView(DeviceReportingBase):
         installation = request.user.installation
         assignment = installation.assignment
         now = timezone.now()
+        # Phase 5: consent and BYOD pause are enforced server-side. A paused or
+        # unconsented device is still seen, but no work-monitoring sample is stored.
+        from apps.monitoring.services import monitoring_allowed
+        allowed, reason, _ = monitoring_allowed(installation)
+        if not allowed:
+            with transaction.atomic():
+                installation.last_seen_at = now
+                installation.save(update_fields=['last_seen_at', 'updated_at'])
+            return Response({'status': 'SKIPPED', 'reason': reason})
         with transaction.atomic():
             installation.last_seen_at = now
             installation.save(update_fields=['last_seen_at', 'updated_at'])

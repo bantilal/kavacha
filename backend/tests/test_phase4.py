@@ -12,6 +12,7 @@ from rest_framework.throttling import SimpleRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.device_enrollment.device_auth import issue_device_tokens
+from apps.device_enrollment.models import ConsentRecord
 from apps.device_enrollment.models import DeviceInstallation, EnrollmentInvitation
 from apps.device_enrollment.services import hash_token
 from apps.devices.models import DeviceAssignment
@@ -47,6 +48,9 @@ def enrolled(db):
     inst = DeviceInstallation.objects.create(assignment=asg, public_key='p4-public-key', key_fingerprint='p4' * 32,
                                              app_package='com.trackingsystem.kavach', is_verified=True, is_active=True,
                                              installed_version_code=10)
+    # Phase 5: work-scope telemetry requires the same consent the enrollment screen accepts.
+    ConsentRecord.objects.create(employee=emp, assignment=asg, policy_version='1.0',
+                                 scope=['device_status', 'app_version', 'approved_work_apps'])
     token = issue_device_tokens(inst)['access']
     return {'admin': admin, 'emp': emp, 'asg': asg, 'inst': inst, 'token': token}
 
